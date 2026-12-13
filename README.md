@@ -1,0 +1,127 @@
+# HomeManager
+
+Personal web app to organize home life as a couple: chores, appointments, deadlines and reminders in one place, accessible from both PC and smartphone (PWA).
+
+> 🇮🇹 Italian version: [README.it.md](README.it.md)
+
+## Stack
+
+- **Frontend:** Vue 3 + TypeScript + Vite + Pinia + Vue Router + Axios
+- **Backend:** ASP.NET Core Web API (.NET 10) + Entity Framework Core
+- **Database:** SQL Server
+
+## Structure
+
+```
+HomeManager.slnx
+├─ src/
+│  ├─ HomeManager.Api/            → HTTP endpoints, auth, configuration
+│  ├─ HomeManager.Domain/         → domain entities and rules
+│  └─ HomeManager.Infrastructure/ → EF Core, DbContext, migrations
+├─ tests/
+│  └─ HomeManager.Api.Tests/      → xUnit
+└─ web/                           → Vue 3 application
+```
+
+## Prerequisites
+
+- .NET SDK 10
+- Node.js 22.18+ or 24.12+
+- SQL Server (LocalDB, Express, or an existing instance)
+
+## Running in development
+
+**API**
+
+```powershell
+dotnet run --project src/HomeManager.Api --launch-profile https
+```
+
+- API: `https://localhost:7261`
+- OpenAPI (Development only): `/openapi/v1.json`
+- Health check: `GET /api/health`
+
+**Frontend**
+
+```powershell
+npm install --prefix web
+npm run dev --prefix web
+```
+
+- Web: `http://localhost:5173`
+- Calls to `/api` are forwarded to the API by the Vite proxy configured in `web/vite.config.ts`.
+
+**Database**
+
+The default connection string points to the local `SQLEXPRESS` instance:
+
+```
+Server=localhost\SQLEXPRESS;Database=HomeManager;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True
+```
+
+It can be configured in `src/HomeManager.Api/appsettings.json` or via the `ConnectionStrings__Default` environment variable.
+
+## API endpoints
+
+| Method | Route | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Create an account and sign in |
+| POST | `/api/auth/login` | Sign in (HttpOnly cookie) |
+| POST | `/api/auth/logout` | Sign out |
+| GET | `/api/auth/me` | Current user |
+| GET | `/api/houses` | Houses of the current user |
+| POST | `/api/houses` | Create a house (caller becomes owner) |
+| GET | `/api/houses/{id}` | House details and members |
+| POST | `/api/houses/{id}/invitations` | Create an invitation (owner only) |
+| POST | `/api/houses/join` | Join a house with an invitation code |
+| GET | `/api/houses/{houseId}/chores` | Chores of a house |
+| POST | `/api/houses/{houseId}/chores` | Create a chore (title, notes, assignee, due date, recurrence) |
+| GET | `/api/houses/{houseId}/chores/{choreId}` | Chore details |
+| POST | `/api/houses/{houseId}/chores/{choreId}/complete` | Mark a chore as done; recurring chores move to the next due date |
+| DELETE | `/api/houses/{houseId}/chores/{choreId}` | Delete a chore |
+| GET | `/api/agenda/chores?days=7` | Chores due within N days across all houses of the current user |
+
+## Development with JetBrains Rider
+
+1. Open `HomeManager.slnx` with Rider (*File → Open*).
+2. On first launch, choose the **Non-commercial use** license (free for personal projects).
+3. If the Node runtime is not detected: *Settings → Languages & Frameworks → Node.js* → `C:\Program Files\nodejs\node.exe`.
+4. To run the app:
+   - **API**: right-click the `HomeManager.Api` project → *Run* (uses the `https` profile, port 7261).
+   - **Web**: open `web/package.json` and use the arrow next to the `dev` script (port 5173).
+   - To start both together: create a **Compound** run configuration including both.
+5. Database: *Database* tool window → `+` → *Data Source* → **SQL Server** → Host `localhost`, Instance `SQLEXPRESS`, Windows authentication, database `HomeManager`.
+6. EF Core migrations: *Tools → EF Core* or from the terminal with `dotnet tool run dotnet-ef ...`.
+
+## Tests
+
+Integration tests run the real API in memory, backed by a private SQLite database, so they never touch the development SQL Server database.
+
+```bash
+dotnet test HomeManager.slnx
+```
+
+What is covered:
+
+- **Auth**: registration and sign-in, duplicate email, wrong password, logout, `401` for anonymous requests.
+- **Houses**: created house owned by the caller, joining with an invitation code, owner-only invitations, single-use codes, `404` for outsiders.
+- **Chores**: creation and validation, assignee must be a member, recurrence advancement on completion, completion history, ordering by due date, delete.
+- **Agenda**: window filtering, overdue chores, isolation between houses, invalid `days`, authentication required.
+
+## Project status
+
+- [x] Solution, API and frontend scaffolding
+- [x] EF Core + DbContext connected to SQL Server
+- [x] Authentication and house management (API)
+- [x] Frontend screens (login, dashboard, house)
+- [x] Chores
+- [x] Home dashboard with upcoming deadlines (all / mine / per member)
+- [x] Backend integration tests
+- [ ] Calendar and recurrences
+- [ ] PWA and notifications
+- [ ] Expenses, shopping list, statistics
+
+## Conventions
+
+- All source code (identifiers, comments, XML docs) is written in **English**.
+- Documentation is kept in two synchronized versions: `README.md` (English) and `README.it.md` (Italian).

@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HomeManager.Api/HomeManager.Api.csproj" />
+    <Project Path="src/HomeManager.Domain/HomeManager.Domain.csproj" />
+    <Project Path="src/HomeManager.Infrastructure/HomeManager.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HomeManager.Api.Tests/HomeManager.Api.Tests.csproj" />
+  </Folder>
+</Solution>
