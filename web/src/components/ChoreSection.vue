@@ -1,17 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { api } from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
 import type { Chore, ChoreRecurrence, HouseMember } from '@/api/types'
-import {
-  choreStatus,
-  completedLabel,
-  formatDueDate,
-  isChoreDone,
-  recurrenceLabel,
-} from '@/lib/chores'
+import { useChoreLabels } from '@/lib/choreLabels'
+import { choreStatus, isChoreDone } from '@/lib/chores'
 
 const props = defineProps<{ houseId: string; members: HouseMember[] }>()
+
+const { t } = useI18n()
+const { dueDateLabel, recurrenceLabel, completedLabel } = useChoreLabels()
 
 const chores = ref<Chore[]>([])
 const loading = ref(true)
@@ -43,7 +42,7 @@ const rows = computed(() =>
     chore,
     done: isChoreDone(chore),
     status: choreStatus(chore),
-    dueLabel: chore.dueDate ? formatDueDate(chore.dueDate) : null,
+    dueLabel: chore.dueDate ? dueDateLabel(chore.dueDate) : null,
     recurrenceLabel: recurrenceLabel(chore.recurrence),
     completedLabel: completedLabel(chore),
   })),
@@ -57,7 +56,7 @@ async function load(): Promise<void> {
     const { data } = await api.get<Chore[]>(`/houses/${props.houseId}/chores`)
     chores.value = data
   } catch (e) {
-    error.value = apiErrorMessage(e, 'Impossibile caricare le faccende.')
+    error.value = apiErrorMessage(e, t('chores.loadError'))
   } finally {
     loading.value = false
   }
@@ -90,7 +89,7 @@ async function createChore(): Promise<void> {
     resetForm()
     showForm.value = false
   } catch (e) {
-    formError.value = apiErrorMessage(e, 'Impossibile creare la faccenda.')
+    formError.value = apiErrorMessage(e, t('chores.createError'))
   } finally {
     saving.value = false
   }
@@ -108,14 +107,14 @@ async function completeChore(chore: Chore): Promise<void> {
       chores.value[index] = data
     }
   } catch (e) {
-    error.value = apiErrorMessage(e, 'Impossibile completare la faccenda.')
+    error.value = apiErrorMessage(e, t('chores.completeError'))
   } finally {
     pending.value[chore.id] = false
   }
 }
 
 async function deleteChore(chore: Chore): Promise<void> {
-  if (!window.confirm(`Eliminare la faccenda "${chore.title}"?`)) {
+  if (!window.confirm(t('chores.confirmDelete', { title: chore.title }))) {
     return
   }
 
@@ -126,7 +125,7 @@ async function deleteChore(chore: Chore): Promise<void> {
     await api.delete(`/houses/${props.houseId}/chores/${chore.id}`)
     chores.value = chores.value.filter((item) => item.id !== chore.id)
   } catch (e) {
-    error.value = apiErrorMessage(e, 'Impossibile eliminare la faccenda.')
+    error.value = apiErrorMessage(e, t('chores.deleteError'))
   } finally {
     pending.value[chore.id] = false
   }
@@ -139,28 +138,39 @@ watch(() => props.houseId, load)
 <template>
   <section class="card">
     <div class="card-head">
-      <h2>Faccende</h2>
+      <h2>{{ t('chores.title') }}</h2>
       <button type="button" class="btn btn--ghost btn--small" @click="showForm = !showForm">
-        {{ showForm ? 'Annulla' : '+ Nuova faccenda' }}
+        {{ showForm ? t('chores.cancel') : t('chores.add') }}
       </button>
     </div>
 
     <form v-if="showForm" class="form" @submit.prevent="createChore">
       <label class="field">
-        <span>Titolo</span>
-        <input v-model="form.title" type="text" maxlength="100" placeholder="Es. Fare la lavatrice" required />
+        <span>{{ t('chores.form.title') }}</span>
+        <input
+          v-model="form.title"
+          type="text"
+          maxlength="100"
+          :placeholder="t('chores.form.titlePlaceholder')"
+          required
+        />
       </label>
 
       <label class="field">
-        <span>Note (facoltative)</span>
-        <textarea v-model="form.notes" rows="2" maxlength="500" placeholder="Es. Solo capi chiari" />
+        <span>{{ t('chores.form.notes') }}</span>
+        <textarea
+          v-model="form.notes"
+          rows="2"
+          maxlength="500"
+          :placeholder="t('chores.form.notesPlaceholder')"
+        />
       </label>
 
       <div class="form-row">
         <label class="field">
-          <span>Assegnata a</span>
+          <span>{{ t('chores.form.assignee') }}</span>
           <select v-model="form.assignedToUserId">
-            <option value="">Nessuno</option>
+            <option value="">{{ t('chores.form.nobody') }}</option>
             <option v-for="member in members" :key="member.userId" :value="member.userId">
               {{ member.displayName }}
             </option>
@@ -168,17 +178,17 @@ watch(() => props.houseId, load)
         </label>
 
         <label class="field">
-          <span>Scadenza</span>
+          <span>{{ t('chores.form.due') }}</span>
           <input v-model="form.dueDate" type="date" />
         </label>
 
         <label class="field">
-          <span>Ripetizione</span>
+          <span>{{ t('chores.form.recurrence') }}</span>
           <select v-model="form.recurrence">
-            <option value="None">Una tantum</option>
-            <option value="Daily">Ogni giorno</option>
-            <option value="Weekly">Ogni settimana</option>
-            <option value="Monthly">Ogni mese</option>
+            <option value="None">{{ t('chores.recurrenceOptions.none') }}</option>
+            <option value="Daily">{{ t('chores.recurrenceOptions.daily') }}</option>
+            <option value="Weekly">{{ t('chores.recurrenceOptions.weekly') }}</option>
+            <option value="Monthly">{{ t('chores.recurrenceOptions.monthly') }}</option>
           </select>
         </label>
       </div>
@@ -186,17 +196,15 @@ watch(() => props.houseId, load)
       <p v-if="formError" class="alert alert--error">{{ formError }}</p>
 
       <button class="btn btn--primary" type="submit" :disabled="saving">
-        {{ saving ? 'Salvataggio…' : 'Aggiungi faccenda' }}
+        {{ saving ? t('chores.form.saving') : t('chores.form.submit') }}
       </button>
     </form>
 
     <p v-if="error" class="alert alert--error">{{ error }}</p>
 
-    <p v-if="loading" class="muted">Caricamento…</p>
+    <p v-if="loading" class="muted">{{ t('common.loading') }}</p>
 
-    <p v-else-if="rows.length === 0" class="muted">
-      Nessuna faccenda ancora. Aggiungi la prima qui sopra.
-    </p>
+    <p v-else-if="rows.length === 0" class="muted">{{ t('chores.empty') }}</p>
 
     <ul v-else class="chore-list">
       <li
@@ -209,7 +217,7 @@ watch(() => props.houseId, load)
           type="button"
           class="chore-check"
           :disabled="pending[row.chore.id]"
-          :aria-label="`Segna come fatta: ${row.chore.title}`"
+          :aria-label="t('chores.markDone', { title: row.chore.title })"
           @click="completeChore(row.chore)"
         >
           ✓
@@ -219,19 +227,21 @@ watch(() => props.houseId, load)
           <div class="chore-title-row">
             <strong>{{ row.chore.title }}</strong>
             <span v-if="row.status" class="badge" :class="`badge--${row.status.tone}`">
-              {{ row.status.label }}
+              {{ t(row.status.labelKey) }}
             </span>
           </div>
 
           <p class="chore-meta">
-            <span>{{ row.chore.assignedToName ?? 'Non assegnata' }}</span>
+            <span>{{ row.chore.assignedToName ?? t('chores.unassigned') }}</span>
             <template v-if="row.dueLabel"> · {{ row.dueLabel }}</template>
             <template v-if="row.recurrenceLabel"> · {{ row.recurrenceLabel }}</template>
           </p>
 
           <p v-if="row.chore.notes" class="chore-notes">{{ row.chore.notes }}</p>
 
-          <p v-if="row.completedLabel" class="hint">Ultima volta: {{ row.completedLabel }}</p>
+          <p v-if="row.completedLabel" class="hint">
+            {{ t('chores.lastTime', { date: row.completedLabel }) }}
+          </p>
         </div>
 
         <button
@@ -240,7 +250,7 @@ watch(() => props.houseId, load)
           :disabled="pending[row.chore.id]"
           @click="deleteChore(row.chore)"
         >
-          Elimina
+          {{ t('chores.delete') }}
         </button>
       </li>
     </ul>

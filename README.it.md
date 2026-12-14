@@ -6,7 +6,7 @@ Web app personale per organizzare la vita domestica in coppia: faccende, impegni
 
 ## Stack
 
-- **Frontend:** Vue 3 + TypeScript + Vite + Pinia + Vue Router + Axios
+- **Frontend:** Vue 3 + TypeScript + Vite + Pinia + Vue Router + Axios + vue-i18n
 - **Backend:** ASP.NET Core Web API (.NET 10) + Entity Framework Core
 - **Database:** SQL Server
 
@@ -108,6 +108,15 @@ Cosa viene verificato:
 - **Faccende**: creazione e validazione, assegnatario membro della casa, avanzamento della ricorrenza al completamento, storico completamenti, ordinamento per scadenza, eliminazione.
 - **Agenda**: filtro per finestra temporale, faccende in ritardo, isolamento tra case, `days` non valido, autenticazione richiesta.
 
+## Lingua
+
+L'interfaccia è disponibile in **italiano** e **inglese**. La lingua scelta viene salvata in `localStorage` (`homeManager.locale`) e resta valida dopo un ricaricamento o un nuovo accesso.
+
+- Il selettore IT / EN compare nelle pagine di login e registrazione e nella dashboard, dove serve anche a correggere una preferenza salvata per errore.
+- Alla prima visita la lingua viene ricavata dal browser, con l'inglese come ripiego.
+- I testi sono in `web/src/i18n/locales/it.ts` e `web/src/i18n/locales/en.ts`; date e numeri seguono le regole `it-IT` / `en-GB`.
+- Per aggiungere un testo, inserisci la chiave in entrambi i file.
+
 ## Stato del progetto
 
 - [x] Scaffolding solution, API, frontend
@@ -116,6 +125,7 @@ Cosa viene verificato:
 - [x] Schermate frontend (login, dashboard, casa)
 - [x] Faccende
 - [x] Home con riepilogo delle scadenze (tutte / le mie / per membro)
+- [x] Interfaccia bilingue (italiano / inglese)
 - [x] Test di integrazione backend
 - [ ] Calendario e ricorrenze
 - [ ] PWA e notifiche

@@ -6,7 +6,7 @@ Personal web app to organize home life as a couple: chores, appointments, deadli
 
 ## Stack
 
-- **Frontend:** Vue 3 + TypeScript + Vite + Pinia + Vue Router + Axios
+- **Frontend:** Vue 3 + TypeScript + Vite + Pinia + Vue Router + Axios + vue-i18n
 - **Backend:** ASP.NET Core Web API (.NET 10) + Entity Framework Core
 - **Database:** SQL Server
 
@@ -108,6 +108,15 @@ What is covered:
 - **Chores**: creation and validation, assignee must be a member, recurrence advancement on completion, completion history, ordering by due date, delete.
 - **Agenda**: window filtering, overdue chores, isolation between houses, invalid `days`, authentication required.
 
+## Language
+
+The interface is available in **Italian** and **English**. The selected language is saved in `localStorage` (`homeManager.locale`) and survives reloads and sign-in.
+
+- The IT / EN switch appears on the login and registration pages and on the dashboard, where it also fixes a cached preference.
+- On the first visit the language is taken from the browser, falling back to English.
+- Texts live in `web/src/i18n/locales/it.ts` and `web/src/i18n/locales/en.ts`; dates and numbers are formatted with `it-IT` / `en-GB` rules.
+- To add a text, add the key to both locale files.
+
 ## Project status
 
 - [x] Solution, API and frontend scaffolding
@@ -116,6 +125,7 @@ What is covered:
 - [x] Frontend screens (login, dashboard, house)
 - [x] Chores
 - [x] Home dashboard with upcoming deadlines (all / mine / per member)
+- [x] Bilingual interface (Italian / English)
 - [x] Backend integration tests
 - [ ] Calendar and recurrences
 - [ ] PWA and notifications

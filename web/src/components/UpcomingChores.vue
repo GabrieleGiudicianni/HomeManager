@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { api } from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
 import type { AgendaItem } from '@/api/types'
-import { formatDueDate, isChoreDone, localIsoDate, recurrenceLabel } from '@/lib/chores'
+import { useChoreLabels } from '@/lib/choreLabels'
+import { isChoreDone, localIsoDate } from '@/lib/chores'
 import { useAuthStore } from '@/stores/auth'
 
 const days = 7
 
 type FilterKey = 'all' | 'mine' | 'unassigned' | `user:${string}`
 
+const { t } = useI18n()
+const { dueDateLabel, recurrenceLabel } = useChoreLabels()
 const auth = useAuthStore()
 
 const items = ref<AgendaItem[]>([])
@@ -27,9 +31,9 @@ const activeRows = computed(() =>
       houseName: item.houseName,
       title: item.chore.title,
       dueDate: item.chore.dueDate,
-      dueLabel: item.chore.dueDate ? formatDueDate(item.chore.dueDate) : null,
+      dueLabel: item.chore.dueDate ? dueDateLabel(item.chore.dueDate) : null,
       recurrence: recurrenceLabel(item.chore.recurrence),
-      assignee: item.chore.assignedToName ?? 'Non assegnata',
+      assignee: item.chore.assignedToName ?? t('chores.unassigned'),
       assignedToUserId: item.chore.assignedToUserId,
     })),
 )
@@ -39,7 +43,7 @@ const chips = computed(() => {
 
   for (const row of activeRows.value) {
     const entry = counts.get(row.assignedToUserId) ?? {
-      name: row.assignedToUserId ? row.assignee : 'Non assegnate',
+      name: row.assignedToUserId ? row.assignee : t('agenda.filters.unassigned'),
       count: 0,
     }
     entry.count += 1
@@ -47,10 +51,10 @@ const chips = computed(() => {
   }
 
   const result: Array<{ key: FilterKey; label: string; count: number }> = [
-    { key: 'all', label: 'Tutte', count: activeRows.value.length },
+    { key: 'all', label: t('agenda.filters.all'), count: activeRows.value.length },
     {
       key: 'mine',
-      label: 'Le mie',
+      label: t('agenda.filters.mine'),
       count: counts.get(auth.user?.id ?? null)?.count ?? 0,
     },
   ]
@@ -99,17 +103,17 @@ const groups = computed(() => {
   return [
     {
       key: 'late',
-      title: 'In ritardo',
+      title: t('agenda.groups.late'),
       rows: rows.filter((row) => (row.dueDate ?? '') < today),
     },
     {
       key: 'today',
-      title: 'Oggi',
+      title: t('agenda.groups.today'),
       rows: rows.filter((row) => row.dueDate === today),
     },
     {
       key: 'soon',
-      title: `Prossimi ${days} giorni`,
+      title: t('agenda.groups.soon', { days }),
       rows: rows.filter((row) => (row.dueDate ?? '') > today),
     },
   ].filter((group) => group.rows.length > 0)
@@ -128,7 +132,7 @@ async function load(silent = false): Promise<void> {
     const { data } = await api.get<AgendaItem[]>(`/agenda/chores?days=${days}`)
     items.value = data
   } catch (e) {
-    error.value = apiErrorMessage(e, 'Impossibile caricare le scadenze.')
+    error.value = apiErrorMessage(e, t('agenda.loadError'))
   } finally {
     loading.value = false
   }
@@ -142,7 +146,7 @@ async function complete(row: { id: string; houseId: string }): Promise<void> {
     await api.post(`/houses/${row.houseId}/chores/${row.id}/complete`)
     await load(true)
   } catch (e) {
-    error.value = apiErrorMessage(e, 'Impossibile completare la faccenda.')
+    error.value = apiErrorMessage(e, t('agenda.completeError'))
   } finally {
     pending.value[row.id] = false
   }
@@ -154,11 +158,16 @@ onMounted(() => load())
 <template>
   <section class="card">
     <div class="card-head">
-      <h2>In scadenza</h2>
+      <h2>{{ t('agenda.title') }}</h2>
       <span v-if="total > 0" class="badge">{{ total }}</span>
     </div>
 
-    <div v-if="activeRows.length > 0" class="tabs" role="group" aria-label="Filtra le scadenze">
+    <div
+      v-if="activeRows.length > 0"
+      class="tabs"
+      role="group"
+      :aria-label="t('agenda.filter')"
+    >
       <button
         v-for="chip in chips"
         :key="chip.key"
@@ -174,16 +183,16 @@ onMounted(() => load())
 
     <p v-if="error" class="alert alert--error">{{ error }}</p>
 
-    <p v-else-if="loading" class="muted">Caricamento…</p>
+    <p v-else-if="loading" class="muted">{{ t('common.loading') }}</p>
 
     <p v-else-if="total === 0" class="muted">
       <template v-if="filter === 'mine'">
-        Nessuna scadenza assegnata a te nei prossimi {{ days }} giorni.
+        {{ t('agenda.empty.mine', { days }) }}
       </template>
       <template v-else-if="filter !== 'all'">
-        Nessuna scadenza per questo filtro.
+        {{ t('agenda.empty.filtered') }}
       </template>
-      <template v-else>Nessuna scadenza nei prossimi {{ days }} giorni. 🎉</template>
+      <template v-else>{{ t('agenda.empty.all', { days }) }}</template>
     </p>
 
     <template v-else>
@@ -196,7 +205,7 @@ onMounted(() => load())
               type="button"
               class="chore-check"
               :disabled="pending[row.id]"
-              :aria-label="`Segna come fatta: ${row.title}`"
+              :aria-label="t('chores.markDone', { title: row.title })"
               @click="complete(row)"
             >
               ✓

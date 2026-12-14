@@ -1,9 +1,10 @@
-import type { Chore, ChoreRecurrence } from '@/api/types'
+import type { Chore } from '@/api/types'
 
 export type ChoreTone = 'success' | 'warning' | 'danger'
 
 export interface ChoreStatus {
-  label: string
+  /** Translation key for the status label. */
+  labelKey: string
   tone: ChoreTone
 }
 
@@ -34,7 +35,7 @@ export function isChoreDone(chore: Chore): boolean {
 
 export function choreStatus(chore: Chore): ChoreStatus | null {
   if (isChoreDone(chore)) {
-    return { label: 'Fatto', tone: 'success' }
+    return { labelKey: 'chores.status.done', tone: 'success' }
   }
 
   if (!chore.dueDate) {
@@ -44,60 +45,12 @@ export function choreStatus(chore: Chore): ChoreStatus | null {
   const today = localIsoDate()
 
   if (chore.dueDate < today) {
-    return { label: 'In ritardo', tone: 'danger' }
+    return { labelKey: 'chores.status.late', tone: 'danger' }
   }
 
   if (chore.dueDate === today) {
-    return { label: 'Oggi', tone: 'warning' }
+    return { labelKey: 'chores.status.today', tone: 'warning' }
   }
 
   return null
-}
-
-/** Formats an ISO date as a short Italian label, using oggi/domani/ieri when close. */
-export function formatDueDate(dueDate: string): string {
-  if (dueDate === localIsoDate()) {
-    return 'oggi'
-  }
-
-  if (dueDate === localIsoDate(new Date(Date.now() + 86_400_000))) {
-    return 'domani'
-  }
-
-  if (dueDate === localIsoDate(new Date(Date.now() - 86_400_000))) {
-    return 'ieri'
-  }
-
-  const date = new Date(`${dueDate}T00:00:00`)
-
-  return new Intl.DateTimeFormat('it-IT', {
-    day: 'numeric',
-    month: 'short',
-    ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
-  }).format(date)
-}
-
-export function recurrenceLabel(recurrence: ChoreRecurrence): string | null {
-  switch (recurrence) {
-    case 'Daily':
-      return 'ogni giorno'
-    case 'Weekly':
-      return 'ogni settimana'
-    case 'Monthly':
-      return 'ogni mese'
-    default:
-      return null
-  }
-}
-
-export function completedLabel(chore: Chore): string | null {
-  if (!chore.lastCompletedAt) {
-    return null
-  }
-
-  const when = new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(chore.lastCompletedAt),
-  )
-
-  return chore.lastCompletedByName ? `${when} da ${chore.lastCompletedByName}` : when
 }

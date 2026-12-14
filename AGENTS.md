@@ -23,6 +23,20 @@ Guidelines for AI agents and contributors working on this repository.
 - Git operations (commit, branch, remote, config) are handled by the human owner: **do not run git commands**.
 - Database connection string: `ConnectionStrings:Default` in `src/HomeManager.Api/appsettings.json` (local instance `localhost\SQLEXPRESS`).
 
+## Commit conventions
+
+- Commit messages are written in **English** and follow [Conventional Commits](https://www.conventionalcommits.org/): `<type>(<scope>): <summary>`, with the scope optional (for example `api`, `web`, `chores`, `agenda`).
+- Common types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`, `perf`, `ci`, `build`.
+- Summary line: imperative mood, lowercase, no trailing period, at most 72 characters (ideally 50). Leave one blank line, then a body wrapped at 72 characters describing what changed and why.
+- Commit after each vertical slice (backend, frontend, tests and docs together) once `dotnet test HomeManager.slnx` and the web build pass.
+- EF Core migrations belong to the same commit as the model change that generated them.
+
+Examples:
+
+- `feat(chores): allow editing an existing chore`
+- `fix(agenda): ignore archived chores`
+- `chore: update dependencies`
+
 ## Commands
 
 - Build: `dotnet build HomeManager.slnx`

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { apiErrorMessage } from '@/api/errors'
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import { useAuthStore } from '@/stores/auth'
 
+const { t } = useI18n()
 const auth = useAuthStore()
 const router = useRouter()
 
@@ -21,7 +24,7 @@ async function submit(): Promise<void> {
     await auth.register(displayName.value.trim(), email.value.trim(), password.value)
     await router.push({ name: 'dashboard' })
   } catch (e) {
-    error.value = apiErrorMessage(e, 'Impossibile creare l\'account. Controlla i dati inseriti.')
+    error.value = apiErrorMessage(e, t('auth.register.error'))
   } finally {
     loading.value = false
   }
@@ -30,22 +33,26 @@ async function submit(): Promise<void> {
 
 <template>
   <section class="auth-card">
-    <h1>Crea un account</h1>
-    <p class="muted">Inizia a organizzare la tua casa in pochi secondi.</p>
+    <div class="auth-top">
+      <LanguageSwitch />
+    </div>
+
+    <h1>{{ t('auth.register.title') }}</h1>
+    <p class="muted">{{ t('auth.register.subtitle') }}</p>
 
     <form class="form" @submit.prevent="submit">
       <label class="field">
-        <span>Nome</span>
+        <span>{{ t('auth.register.displayName') }}</span>
         <input v-model="displayName" type="text" maxlength="50" autocomplete="name" required />
       </label>
 
       <label class="field">
-        <span>Email</span>
+        <span>{{ t('auth.email') }}</span>
         <input v-model="email" type="email" autocomplete="email" required />
       </label>
 
       <label class="field">
-        <span>Password</span>
+        <span>{{ t('auth.password') }}</span>
         <input
           v-model="password"
           type="password"
@@ -53,19 +60,19 @@ async function submit(): Promise<void> {
           autocomplete="new-password"
           required
         />
-        <span class="hint">Almeno 8 caratteri, con maiuscola, minuscola e un numero.</span>
+        <span class="hint">{{ t('auth.register.passwordHint') }}</span>
       </label>
 
       <p v-if="error" class="alert alert--error">{{ error }}</p>
 
       <button class="btn btn--primary" type="submit" :disabled="loading">
-        {{ loading ? 'Creazione…' : 'Registrati' }}
+        {{ loading ? t('auth.register.submitting') : t('auth.register.submit') }}
       </button>
     </form>
 
     <p class="auth-switch">
-      Hai già un account?
-      <RouterLink to="/login">Accedi</RouterLink>
+      {{ t('auth.register.hasAccount') }}
+      <RouterLink to="/login">{{ t('auth.register.login') }}</RouterLink>
     </p>
   </section>
 </template>

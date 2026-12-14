@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
+const { t } = useI18n()
 const auth = useAuthStore()
 const router = useRouter()
 
@@ -18,7 +20,9 @@ async function handleLogout(): Promise<void> {
 
       <div v-if="auth.user" class="app-header__user">
         <span class="app-header__name">{{ auth.user.displayName }}</span>
-        <button type="button" class="btn btn--ghost" @click="handleLogout">Esci</button>
+        <button type="button" class="btn btn--ghost" @click="handleLogout">
+          {{ t('app.logout') }}
+        </button>
       </div>
     </header>
 

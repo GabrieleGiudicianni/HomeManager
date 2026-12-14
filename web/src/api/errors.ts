@@ -1,13 +1,11 @@
 import axios from 'axios'
+import { i18n } from '@/i18n'
 
 /**
  * Extracts a user-friendly message from an Axios error, including
  * ASP.NET Core validation problem details.
  */
-export function apiErrorMessage(
-  error: unknown,
-  fallback = 'Si è verificato un errore. Riprova.',
-): string {
+export function apiErrorMessage(error: unknown, fallback?: string): string {
   if (axios.isAxiosError(error)) {
     const data = error.response?.data as
       | { message?: string; title?: string; errors?: Record<string, string[]> }
@@ -29,9 +27,9 @@ export function apiErrorMessage(
     }
 
     if (error.response?.status === 401) {
-      return 'Credenziali non valide.'
+      return i18n.global.t('errors.unauthorized')
     }
   }
 
-  return fallback
+  return fallback ?? i18n.global.t('errors.generic')
 }

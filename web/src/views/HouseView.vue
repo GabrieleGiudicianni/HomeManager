@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { api } from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
 import type { HouseDetails, Invitation } from '@/api/types'
-import { useAuthStore } from '@/stores/auth'
 import ChoreSection from '@/components/ChoreSection.vue'
+import { intlLocale } from '@/i18n'
+import { useRoleLabel } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps<{ id: string }>()
 
+const { t, locale } = useI18n()
+const roleLabel = useRoleLabel()
 const auth = useAuthStore()
 
 const house = ref<HouseDetails | null>(null)
@@ -23,16 +28,22 @@ const isOwner = computed(
   () => house.value !== null && auth.user !== null && house.value.ownerId === auth.user.id,
 )
 
+function formatDate(date: Date, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat(intlLocale(locale.value), options).format(date)
+}
+
+const createdLabel = computed(() =>
+  house.value ? formatDate(new Date(house.value.createdAt), { dateStyle: 'long' }) : '',
+)
+
 const expiresLabel = computed(() =>
   invitation.value
-    ? new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeStyle: 'short' }).format(
-        new Date(invitation.value.expiresAt),
-      )
+    ? formatDate(new Date(invitation.value.expiresAt), { dateStyle: 'long', timeStyle: 'short' })
     : '',
 )
 
 function joinedLabel(isoDate: string): string {
-  return new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium' }).format(new Date(isoDate))
+  return formatDate(new Date(isoDate), { dateStyle: 'medium' })
 }
 
 async function load(): Promise<void> {
@@ -43,7 +54,7 @@ async function load(): Promise<void> {
     const { data } = await api.get<HouseDetails>(`/houses/${props.id}`)
     house.value = data
   } catch (e) {
-    error.value = apiErrorMessage(e, 'Impossibile caricare la casa.')
+    error.value = apiErrorMessage(e, t('house.loadError'))
   } finally {
     loading.value = false
   }
@@ -60,7 +71,7 @@ async function createInvitation(): Promise<void> {
     })
     invitation.value = data
   } catch (e) {
-    invitationError.value = apiErrorMessage(e, 'Impossibile creare l\'invito.')
+    invitationError.value = apiErrorMessage(e, t('house.invite.error'))
   } finally {
     creatingInvitation.value = false
   }
@@ -89,74 +100,71 @@ watch(() => props.id, load)
 <template>
   <section>
     <p class="breadcrumb">
-      <RouterLink :to="{ name: 'dashboard' }">← Le tue case</RouterLink>
+      <RouterLink :to="{ name: 'dashboard' }">← {{ t('house.back') }}</RouterLink>
     </p>
 
     <p v-if="error" class="alert alert--error">{{ error }}</p>
 
-    <p v-else-if="loading" class="muted">Caricamento…</p>
+    <p v-else-if="loading" class="muted">{{ t('common.loading') }}</p>
 
     <template v-else-if="house">
       <div class="page-head">
         <div>
           <h1>{{ house.name }}</h1>
-          <p class="muted">
-            Creata il
-            {{ new Intl.DateTimeFormat('it-IT', { dateStyle: 'long' }).format(new Date(house.createdAt)) }}
-          </p>
+          <p class="muted">{{ t('house.createdOn', { date: createdLabel }) }}</p>
         </div>
       </div>
 
       <ChoreSection :house-id="house.id" :members="house.members" />
 
       <section class="card">
-        <h2>Membri</h2>
+        <h2>{{ t('house.members') }}</h2>
         <ul class="member-list">
           <li v-for="member in house.members" :key="member.userId" class="member">
             <div>
               <strong>{{ member.displayName }}</strong>
-              <span class="hint"> · dal {{ joinedLabel(member.joinedAt) }}</span>
+              <span class="hint">
+                · {{ t('house.memberSince', { date: joinedLabel(member.joinedAt) }) }}
+              </span>
             </div>
             <span class="badge" :class="{ 'badge--member': member.role === 'Member' }">
-              {{ member.role === 'Owner' ? 'Proprietario' : 'Membro' }}
+              {{ roleLabel(member.role) }}
             </span>
           </li>
         </ul>
       </section>
 
       <section v-if="isOwner" class="card invite-card">
-        <h2>Invita qualcuno</h2>
+        <h2>{{ t('house.invite.title') }}</h2>
 
         <template v-if="invitation">
-          <p class="muted">Condividi questo codice. Può essere usato una sola volta.</p>
+          <p class="muted">{{ t('house.invite.share') }}</p>
           <div class="invite-code">
             <span class="code">{{ invitation.code }}</span>
             <button type="button" class="btn btn--ghost" @click="copyCode">
-              {{ copied ? 'Copiato!' : 'Copia' }}
+              {{ copied ? t('house.invite.copied') : t('house.invite.copy') }}
             </button>
           </div>
-          <p class="hint">Scade il {{ expiresLabel }}.</p>
+          <p class="hint">{{ t('house.invite.expires', { date: expiresLabel }) }}</p>
           <button
             type="button"
             class="btn btn--ghost"
             :disabled="creatingInvitation"
             @click="createInvitation"
           >
-            Genera un altro codice
+            {{ t('house.invite.generateAnother') }}
           </button>
         </template>
 
         <template v-else>
-          <p class="muted">
-            Genera un codice valido 7 giorni per far entrare un'altra persona in questa casa.
-          </p>
+          <p class="muted">{{ t('house.invite.description') }}</p>
           <button
             type="button"
             class="btn btn--primary"
             :disabled="creatingInvitation"
             @click="createInvitation"
           >
-            {{ creatingInvitation ? 'Generazione…' : 'Genera codice invito' }}
+            {{ creatingInvitation ? t('house.invite.generating') : t('house.invite.generate') }}
           </button>
         </template>
 
