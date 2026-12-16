@@ -25,12 +25,19 @@ public sealed class ChoresController : ControllerBase
         _users = users;
     }
 
-    public sealed record CreateChoreRequest(
-        [Required, StringLength(100, MinimumLength = 1)] string Title,
-        [StringLength(500)] string? Notes,
-        Guid? AssignedToUserId,
+    /// <summary>
+    /// Fields shared by chore creation and editing: every member of the house
+    /// can change any chore.
+    /// </summary>
+    public sealed record ChoreRequest(
+        [Required(ErrorMessage = "required"), StringLength(100, MinimumLength = 1, ErrorMessage = "length_invalid")]
+        string Title,
+        [StringLength(500, ErrorMessage = "length_invalid")] string? Notes,
         DateOnly? DueDate,
-        ChoreRecurrence Recurrence = ChoreRecurrence.None);
+        ChoreRecurrence Recurrence = ChoreRecurrence.None,
+        ChorePriority Priority = ChorePriority.Normal);
+
+    public sealed record UpdateStatusRequest(ChoreStatus Status);
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ChoreResponse>>> List(Guid houseId)
@@ -76,7 +83,7 @@ public sealed class ChoresController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<ChoreResponse>> Create(Guid houseId, CreateChoreRequest request)
+    public async Task<ActionResult<ChoreResponse>> Create(Guid houseId, ChoreRequest request)
     {
         var userId = GetUserId();
 
@@ -89,12 +96,7 @@ public sealed class ChoresController : ControllerBase
 
         if (title.Length == 0)
         {
-            return BadRequest(new { message = "Title cannot be empty." });
-        }
-
-        if (request.AssignedToUserId is { } assigneeId && !await IsMemberAsync(houseId, assigneeId))
-        {
-            return BadRequest(new { message = "Assigned user is not a member of this house." });
+            return BadRequest(new ApiError("chore_title_required", "Title cannot be empty."));
         }
 
         var chore = new Chore
@@ -102,9 +104,9 @@ public sealed class ChoresController : ControllerBase
             HouseId = houseId,
             Title = title,
             Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
-            AssignedToUserId = request.AssignedToUserId,
             DueDate = request.DueDate,
             Recurrence = request.Recurrence,
+            Priority = request.Priority,
             CreatedByUserId = userId,
         };
 
@@ -114,6 +116,77 @@ public sealed class ChoresController : ControllerBase
         var responses = await ChoreMapper.BuildResponsesAsync(_db, new[] { chore });
 
         return CreatedAtAction(nameof(Get), new { houseId, choreId = chore.Id }, responses[0]);
+    }
+
+    /// <summary>
+    /// Replaces the editable fields of a chore. The workflow status is changed
+    /// separately, through <see cref="ChangeStatus"/>.
+    /// </summary>
+    [HttpPut("{choreId:guid}")]
+    public async Task<ActionResult<ChoreResponse>> Update(Guid houseId, Guid choreId, ChoreRequest request)
+    {
+        if (!await IsMemberAsync(houseId, GetUserId()))
+        {
+            return NotFound();
+        }
+
+        var chore = await _db.Chores
+            .FirstOrDefaultAsync(c => c.Id == choreId && c.HouseId == houseId);
+
+        if (chore is null)
+        {
+            return NotFound();
+        }
+
+        var title = request.Title.Trim();
+
+        if (title.Length == 0)
+        {
+            return BadRequest(new ApiError("chore_title_required", "Title cannot be empty."));
+        }
+
+        chore.Title = title;
+        chore.Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
+        chore.DueDate = request.DueDate;
+        chore.Recurrence = request.Recurrence;
+        chore.Priority = request.Priority;
+
+        await _db.SaveChangesAsync();
+
+        var responses = await ChoreMapper.BuildResponsesAsync(_db, new[] { chore });
+
+        return Ok(responses[0]);
+    }
+
+    /// <summary>
+    /// Moves a chore between "to do" and "in progress". Any member can do it.
+    /// </summary>
+    [HttpPost("{choreId:guid}/status")]
+    public async Task<ActionResult<ChoreResponse>> ChangeStatus(
+        Guid houseId,
+        Guid choreId,
+        UpdateStatusRequest request)
+    {
+        if (!await IsMemberAsync(houseId, GetUserId()))
+        {
+            return NotFound();
+        }
+
+        var chore = await _db.Chores
+            .FirstOrDefaultAsync(c => c.Id == choreId && c.HouseId == houseId);
+
+        if (chore is null)
+        {
+            return NotFound();
+        }
+
+        chore.Status = request.Status;
+
+        await _db.SaveChangesAsync();
+
+        var responses = await ChoreMapper.BuildResponsesAsync(_db, new[] { chore });
+
+        return Ok(responses[0]);
     }
 
     [HttpPost("{choreId:guid}/complete")]
@@ -142,6 +215,10 @@ public sealed class ChoresController : ControllerBase
             CompletedByUserId = userId,
             CompletedAt = now,
         });
+
+        // The chore is done: a recurring one comes back as "to do" for its next
+        // occurrence, a one-off one stays done through its completion history.
+        chore.Status = ChoreStatus.Todo;
 
         // Move a recurring chore forward, starting from today when it is already overdue.
         if (chore.Recurrence != ChoreRecurrence.None && chore.DueDate is { } dueDate)

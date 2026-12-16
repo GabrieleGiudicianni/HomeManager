@@ -5,16 +5,14 @@ import { api } from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
 import type { AgendaItem } from '@/api/types'
 import { useChoreLabels } from '@/lib/choreLabels'
-import { isChoreDone, localIsoDate } from '@/lib/chores'
-import { useAuthStore } from '@/stores/auth'
+import { choreStatus, choreWorkflowStatus, isChoreDone, localIsoDate } from '@/lib/chores'
 
 const days = 7
 
-type FilterKey = 'all' | 'mine' | 'unassigned' | `user:${string}`
+type FilterKey = 'all' | 'inProgress'
 
 const { t } = useI18n()
-const { dueDateLabel, recurrenceLabel } = useChoreLabels()
-const auth = useAuthStore()
+const { dueDateLabel, recurrenceLabel, priorityLabel } = useChoreLabels()
 
 const items = ref<AgendaItem[]>([])
 const loading = ref(true)
@@ -33,68 +31,25 @@ const activeRows = computed(() =>
       dueDate: item.chore.dueDate,
       dueLabel: item.chore.dueDate ? dueDateLabel(item.chore.dueDate) : null,
       recurrence: recurrenceLabel(item.chore.recurrence),
-      assignee: item.chore.assignedToName ?? t('chores.unassigned'),
-      assignedToUserId: item.chore.assignedToUserId,
+      priority: priorityLabel(item.chore.priority),
+      workflow: choreWorkflowStatus(item.chore),
+      status: choreStatus(item.chore),
+      inProgress: item.chore.status === 'InProgress',
     })),
 )
 
-const chips = computed(() => {
-  const counts = new Map<string | null, { name: string; count: number }>()
+const inProgressCount = computed(() => activeRows.value.filter((row) => row.inProgress).length)
 
-  for (const row of activeRows.value) {
-    const entry = counts.get(row.assignedToUserId) ?? {
-      name: row.assignedToUserId ? row.assignee : t('agenda.filters.unassigned'),
-      count: 0,
-    }
-    entry.count += 1
-    counts.set(row.assignedToUserId, entry)
-  }
+const chips = computed<Array<{ key: FilterKey; label: string; count: number }>>(() => [
+  { key: 'all', label: t('agenda.filters.all'), count: activeRows.value.length },
+  { key: 'inProgress', label: t('agenda.filters.inProgress'), count: inProgressCount.value },
+])
 
-  const result: Array<{ key: FilterKey; label: string; count: number }> = [
-    { key: 'all', label: t('agenda.filters.all'), count: activeRows.value.length },
-    {
-      key: 'mine',
-      label: t('agenda.filters.mine'),
-      count: counts.get(auth.user?.id ?? null)?.count ?? 0,
-    },
-  ]
-
-  for (const [key, entry] of counts) {
-    if (!key || key === auth.user?.id) {
-      continue
-    }
-
-    result.push({ key: `user:${key}`, label: entry.name, count: entry.count })
-  }
-
-  const unassigned = counts.get(null)
-
-  if (unassigned) {
-    result.push({ key: 'unassigned', label: unassigned.name, count: unassigned.count })
-  }
-
-  return result
-})
-
-const visibleRows = computed(() => {
-  const key = filter.value
-
-  if (key === 'all') {
-    return activeRows.value
-  }
-
-  if (key === 'mine') {
-    return activeRows.value.filter((row) => row.assignedToUserId === auth.user?.id)
-  }
-
-  if (key === 'unassigned') {
-    return activeRows.value.filter((row) => row.assignedToUserId === null)
-  }
-
-  const userId = key.slice('user:'.length)
-
-  return activeRows.value.filter((row) => row.assignedToUserId === userId)
-})
+const visibleRows = computed(() =>
+  filter.value === 'inProgress'
+    ? activeRows.value.filter((row) => row.inProgress)
+    : activeRows.value,
+)
 
 const groups = computed(() => {
   const today = localIsoDate()
@@ -163,7 +118,7 @@ onMounted(() => load())
     </div>
 
     <div
-      v-if="activeRows.length > 0"
+      v-if="inProgressCount > 0"
       class="tabs"
       role="group"
       :aria-label="t('agenda.filter')"
@@ -186,10 +141,7 @@ onMounted(() => load())
     <p v-else-if="loading" class="muted">{{ t('common.loading') }}</p>
 
     <p v-else-if="total === 0" class="muted">
-      <template v-if="filter === 'mine'">
-        {{ t('agenda.empty.mine', { days }) }}
-      </template>
-      <template v-else-if="filter !== 'all'">
+      <template v-if="filter !== 'all'">
         {{ t('agenda.empty.filtered') }}
       </template>
       <template v-else>{{ t('agenda.empty.all', { days }) }}</template>
@@ -214,15 +166,23 @@ onMounted(() => load())
             <div class="chore-body">
               <div class="chore-title-row">
                 <strong>{{ row.title }}</strong>
+                <span v-if="row.workflow" class="badge" :class="`badge--${row.workflow.tone}`">
+                  {{ t(row.workflow.labelKey) }}
+                </span>
+                <span v-if="row.status" class="badge" :class="`badge--${row.status.tone}`">
+                  {{ t(row.status.labelKey) }}
+                </span>
                 <RouterLink class="hint" :to="{ name: 'house', params: { id: row.houseId } }">
                   {{ row.houseName }}
                 </RouterLink>
               </div>
 
               <p class="chore-meta">
-                <span>{{ row.assignee }}</span>
-                <template v-if="row.dueLabel"> · {{ row.dueLabel }}</template>
-                <template v-if="row.recurrence"> · {{ row.recurrence }}</template>
+                <template v-if="row.priority">{{ row.priority }}</template>
+                <template v-if="row.priority && (row.dueLabel || row.recurrence)"> · </template>
+                <template v-if="row.dueLabel">{{ row.dueLabel }}</template>
+                <template v-if="row.dueLabel && row.recurrence"> · </template>
+                <template v-if="row.recurrence">{{ row.recurrence }}</template>
               </p>
             </div>
           </li>

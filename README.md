@@ -75,11 +75,33 @@ It can be configured in `src/HomeManager.Api/appsettings.json` or via the `Conne
 | POST | `/api/houses/{id}/invitations` | Create an invitation (owner only) |
 | POST | `/api/houses/join` | Join a house with an invitation code |
 | GET | `/api/houses/{houseId}/chores` | Chores of a house |
-| POST | `/api/houses/{houseId}/chores` | Create a chore (title, notes, assignee, due date, recurrence) |
+| POST | `/api/houses/{houseId}/chores` | Create a chore (title, notes, due date, recurrence, priority) |
 | GET | `/api/houses/{houseId}/chores/{choreId}` | Chore details |
+| PUT | `/api/houses/{houseId}/chores/{choreId}` | Edit the fields of a chore |
+| POST | `/api/houses/{houseId}/chores/{choreId}/status` | Move a chore between "to do" and "in progress" |
 | POST | `/api/houses/{houseId}/chores/{choreId}/complete` | Mark a chore as done; recurring chores move to the next due date |
 | DELETE | `/api/houses/{houseId}/chores/{choreId}` | Delete a chore |
 | GET | `/api/agenda/chores?days=7` | Chores due within N days across all houses of the current user |
+
+### Errors
+
+Business errors carry a stable, language-neutral code plus an English fallback:
+
+```json
+{ "code": "invitation_expired", "message": "Invitation has expired." }
+```
+
+Validation errors use `validation_failed` with a list of coded problems:
+
+```json
+{
+  "code": "validation_failed",
+  "message": "One or more validation errors occurred.",
+  "errors": [{ "code": "email_already_used", "message": "Email 'x@y.z' is already taken." }]
+}
+```
+
+The web client translates the codes; unknown codes fall back to `message`. Model validation performed by ASP.NET Core keeps the standard `errors` dictionary, whose entries are codes too (`required`, `email_invalid`, `length_invalid`).
 
 ## Development with JetBrains Rider
 
@@ -105,7 +127,7 @@ What is covered:
 
 - **Auth**: registration and sign-in, duplicate email, wrong password, logout, `401` for anonymous requests.
 - **Houses**: created house owned by the caller, joining with an invitation code, owner-only invitations, single-use codes, `404` for outsiders.
-- **Chores**: creation and validation, assignee must be a member, recurrence advancement on completion, completion history, ordering by due date, delete.
+- **Chores**: creation and validation, editing by any member, priority and workflow status, recurrence advancement on completion, completion history, ordering by due date, delete.
 - **Agenda**: window filtering, overdue chores, isolation between houses, invalid `days`, authentication required.
 
 ## Language
@@ -124,12 +146,16 @@ The interface is available in **Italian** and **English**. The selected language
 - [x] Authentication and house management (API)
 - [x] Frontend screens (login, dashboard, house)
 - [x] Chores
-- [x] Home dashboard with upcoming deadlines (all / mine / per member)
+- [x] Home dashboard with upcoming deadlines (all / in progress)
 - [x] Bilingual interface (Italian / English)
 - [x] Backend integration tests
-- [ ] Calendar and recurrences
+- [x] Recurrences for chores (none / daily / weekly / monthly)
+- [x] Editing chores, priorities and states
+- [ ] Appointments and calendar views (postponed: phones already have a calendar)
 - [ ] PWA and notifications
 - [ ] Expenses, shopping list, statistics
+
+Detailed plan, decisions and milestones: [docs/roadmap.md](docs/roadmap.md).
 
 ## Conventions
 

@@ -113,13 +113,17 @@ public sealed class HomeManagerDbContext : IdentityDbContext<ApplicationUser, Id
                 .HasMaxLength(20)
                 .IsRequired();
 
-            chore.HasIndex(c => new { c.HouseId, c.DueDate });
+            chore.Property(c => c.Priority)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
 
-            chore.HasOne<ApplicationUser>()
-                .WithMany()
-                .HasForeignKey(c => c.AssignedToUserId)
-                .IsRequired(false)
-                .OnDelete(DeleteBehavior.Restrict);
+            chore.Property(c => c.Status)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            chore.HasIndex(c => new { c.HouseId, c.DueDate });
 
             chore.HasOne<ApplicationUser>()
                 .WithMany()

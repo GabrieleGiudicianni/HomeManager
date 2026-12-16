@@ -34,11 +34,8 @@ internal static class ChoreMapper
                 group => group.Key,
                 group => group.OrderByDescending(cc => cc.CompletedAt).First());
 
-        var userIds = chores
-            .Select(c => c.AssignedToUserId)
-            .Concat(lastByChore.Values.Select(c => (Guid?)c.CompletedByUserId))
-            .Where(id => id is not null)
-            .Select(id => id!.Value)
+        var userIds = lastByChore.Values
+            .Select(c => c.CompletedByUserId)
             .Distinct()
             .ToList();
 
@@ -56,10 +53,10 @@ internal static class ChoreMapper
                 chore.Id,
                 chore.Title,
                 chore.Notes,
-                chore.AssignedToUserId,
-                chore.AssignedToUserId is { } assigneeId ? names.GetValueOrDefault(assigneeId) : null,
                 chore.DueDate,
                 chore.Recurrence,
+                chore.Priority,
+                chore.Status,
                 last?.CompletedAt,
                 last?.CompletedByUserId,
                 last is null ? null : names.GetValueOrDefault(last.CompletedByUserId),

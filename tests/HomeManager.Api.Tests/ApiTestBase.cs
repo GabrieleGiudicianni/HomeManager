@@ -96,17 +96,53 @@ public abstract class ApiTestBase : IDisposable
         HttpClient client,
         Guid houseId,
         string title,
-        Guid? assignedToUserId = null,
         DateOnly? dueDate = null,
         string recurrence = "None",
-        string? notes = null)
+        string? notes = null,
+        string priority = "Normal")
     {
         var response = await client.PostAsJsonAsync(
             $"/api/houses/{houseId}/chores",
-            new { title, notes, assignedToUserId, dueDate, recurrence },
+            new { title, notes, dueDate, recurrence, priority },
             JsonOptions);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        return await ReadAsync<ChoreDto>(response);
+    }
+
+    protected static async Task<ChoreDto> UpdateChoreAsync(
+        HttpClient client,
+        Guid houseId,
+        Guid choreId,
+        string title,
+        DateOnly? dueDate = null,
+        string recurrence = "None",
+        string? notes = null,
+        string priority = "Normal")
+    {
+        var response = await client.PutAsJsonAsync(
+            $"/api/houses/{houseId}/chores/{choreId}",
+            new { title, notes, dueDate, recurrence, priority },
+            JsonOptions);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        return await ReadAsync<ChoreDto>(response);
+    }
+
+    protected static async Task<ChoreDto> ChangeStatusAsync(
+        HttpClient client,
+        Guid houseId,
+        Guid choreId,
+        string status)
+    {
+        var response = await client.PostAsJsonAsync(
+            $"/api/houses/{houseId}/chores/{choreId}/status",
+            new { status },
+            JsonOptions);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
         return await ReadAsync<ChoreDto>(response);
     }
@@ -138,6 +174,16 @@ public abstract class ApiTestBase : IDisposable
         Assert.NotNull(value);
 
         return value!;
+    }
+
+    /// <summary>Reads an error payload and asserts it carries a stable code.</summary>
+    protected static async Task<ApiErrorDto> ReadErrorAsync(HttpResponseMessage response)
+    {
+        var error = await ReadAsync<ApiErrorDto>(response);
+
+        Assert.False(string.IsNullOrWhiteSpace(error.Code));
+
+        return error;
     }
 
     public void Dispose()

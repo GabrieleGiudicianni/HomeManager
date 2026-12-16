@@ -19,13 +19,19 @@ public sealed record ChoreDto(
     Guid Id,
     string Title,
     string? Notes,
-    Guid? AssignedToUserId,
-    string? AssignedToName,
     DateOnly? DueDate,
     string Recurrence,
+    string Priority,
+    string Status,
     DateTimeOffset? LastCompletedAt,
     Guid? LastCompletedByUserId,
     string? LastCompletedByName,
     DateTimeOffset CreatedAt);
 
 public sealed record AgendaItemDto(Guid HouseId, string HouseName, ChoreDto Chore);
+
+public sealed record ApiErrorDto(string Code, string Message);
+
+public sealed record ApiValidationErrorDto(string Code, string Message, IReadOnlyList<ApiErrorDto> Errors);
+
+public sealed record ValidationProblemDto(IReadOnlyDictionary<string, string[]> Errors);

@@ -1,5 +1,5 @@
 import { useI18n } from 'vue-i18n'
-import type { Chore, ChoreRecurrence } from '@/api/types'
+import type { Chore, ChorePriority, ChoreRecurrence } from '@/api/types'
 import { intlLocale } from '@/i18n'
 import { localIsoDate } from '@/lib/chores'
 
@@ -47,6 +47,15 @@ export function useChoreLabels() {
     return t(`chores.recurrence.${recurrence.toLowerCase()}`)
   }
 
+  /** Priority label, or null for the default priority so it does not add noise. */
+  function priorityLabel(priority: ChorePriority): string | null {
+    if (priority === 'Normal') {
+      return null
+    }
+
+    return t(`chores.priority.${priority.toLowerCase()}`)
+  }
+
   function completedLabel(chore: Chore): string | null {
     if (!chore.lastCompletedAt) {
       return null
@@ -62,5 +71,5 @@ export function useChoreLabels() {
       : date
   }
 
-  return { dueDateLabel, recurrenceLabel, completedLabel, formatDate }
+  return { dueDateLabel, recurrenceLabel, completedLabel, priorityLabel, formatDate }
 }

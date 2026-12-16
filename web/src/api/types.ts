@@ -34,14 +34,18 @@ export interface Invitation {
 
 export type ChoreRecurrence = 'None' | 'Daily' | 'Weekly' | 'Monthly'
 
+export type ChorePriority = 'Low' | 'Normal' | 'High'
+
+export type ChoreStatus = 'Todo' | 'InProgress'
+
 export interface Chore {
   id: string
   title: string
   notes: string | null
-  assignedToUserId: string | null
-  assignedToName: string | null
   dueDate: string | null
   recurrence: ChoreRecurrence
+  priority: ChorePriority
+  status: ChoreStatus
   lastCompletedAt: string | null
   lastCompletedByUserId: string | null
   lastCompletedByName: string | null

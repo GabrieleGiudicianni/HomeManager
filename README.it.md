@@ -75,11 +75,33 @@ Configurabile in `src/HomeManager.Api/appsettings.json` oppure tramite la variab
 | POST | `/api/houses/{id}/invitations` | Crea un invito (solo owner) |
 | POST | `/api/houses/join` | Entra in una casa con il codice invito |
 | GET | `/api/houses/{houseId}/chores` | Faccende di una casa |
-| POST | `/api/houses/{houseId}/chores` | Crea una faccenda (titolo, note, assegnatario, scadenza, ripetizione) |
+| POST | `/api/houses/{houseId}/chores` | Crea una faccenda (titolo, note, scadenza, ripetizione, priorità) |
 | GET | `/api/houses/{houseId}/chores/{choreId}` | Dettagli faccenda |
+| PUT | `/api/houses/{houseId}/chores/{choreId}` | Modifica i campi di una faccenda |
+| POST | `/api/houses/{houseId}/chores/{choreId}/status` | Sposta una faccenda tra "da fare" e "in corso" |
 | POST | `/api/houses/{houseId}/chores/{choreId}/complete` | Segna come fatta; le faccende ripetute passano alla scadenza successiva |
 | DELETE | `/api/houses/{houseId}/chores/{choreId}` | Elimina una faccenda |
 | GET | `/api/agenda/chores?days=7` | Faccende in scadenza entro N giorni in tutte le case dell'utente |
+
+### Errori
+
+Gli errori di business contengono un codice stabile e indipendente dalla lingua, più un messaggio inglese di ripiego:
+
+```json
+{ "code": "invitation_expired", "message": "Invitation has expired." }
+```
+
+Gli errori di validazione usano `validation_failed` con una lista di problemi codificati:
+
+```json
+{
+  "code": "validation_failed",
+  "message": "One or more validation errors occurred.",
+  "errors": [{ "code": "email_already_used", "message": "Email 'x@y.z' is already taken." }]
+}
+```
+
+Il client web traduce i codici; i codici sconosciuti ricadono su `message`. La validazione del modello di ASP.NET Core mantiene il dizionario standard `errors`, le cui voci sono anch'esse codici (`required`, `email_invalid`, `length_invalid`).
 
 ## Sviluppo con JetBrains Rider
 
@@ -105,7 +127,7 @@ Cosa viene verificato:
 
 - **Auth**: registrazione e login, email duplicata, password errata, logout, `401` per richieste anonime.
 - **Case**: la casa creata appartiene a chi la crea, ingresso con codice invito, inviti solo per l'owner, codici monouso, `404` per chi non è membro.
-- **Faccende**: creazione e validazione, assegnatario membro della casa, avanzamento della ricorrenza al completamento, storico completamenti, ordinamento per scadenza, eliminazione.
+- **Faccende**: creazione e validazione, modifica da parte di qualsiasi membro, priorità e stato di avanzamento, avanzamento della ricorrenza al completamento, storico completamenti, ordinamento per scadenza, eliminazione.
 - **Agenda**: filtro per finestra temporale, faccende in ritardo, isolamento tra case, `days` non valido, autenticazione richiesta.
 
 ## Lingua
@@ -124,12 +146,16 @@ L'interfaccia è disponibile in **italiano** e **inglese**. La lingua scelta vie
 - [x] Autenticazione e gestione case (API)
 - [x] Schermate frontend (login, dashboard, casa)
 - [x] Faccende
-- [x] Home con riepilogo delle scadenze (tutte / le mie / per membro)
+- [x] Home con riepilogo delle scadenze (tutte / in corso)
 - [x] Interfaccia bilingue (italiano / inglese)
 - [x] Test di integrazione backend
-- [ ] Calendario e ricorrenze
+- [x] Ricorrenze delle faccende (nessuna / giornaliera / settimanale / mensile)
+- [x] Modifica delle faccende, priorità e stati
+- [ ] Appuntamenti e viste calendario (rimandati: i telefoni hanno già un calendario)
 - [ ] PWA e notifiche
 - [ ] Spese, lista della spesa, statistiche
+
+Piano dettagliato, decisioni e tappe: [docs/roadmap.it.md](docs/roadmap.it.md).
 
 ## Convenzioni
 

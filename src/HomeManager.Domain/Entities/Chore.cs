@@ -1,7 +1,7 @@
 namespace HomeManager.Domain.Entities;
 
 /// <summary>
-/// A household task that can be assigned to a member and optionally repeated.
+/// A household task shared by all members of a house, optionally repeated.
 /// </summary>
 public sealed class Chore
 {
@@ -15,14 +15,13 @@ public sealed class Chore
 
     public string? Notes { get; set; }
 
-    /// <summary>
-    /// Member responsible for the chore. When null the chore is unassigned.
-    /// </summary>
-    public Guid? AssignedToUserId { get; set; }
-
     public DateOnly? DueDate { get; set; }
 
     public ChoreRecurrence Recurrence { get; set; } = ChoreRecurrence.None;
+
+    public ChorePriority Priority { get; set; } = ChorePriority.Normal;
+
+    public ChoreStatus Status { get; set; } = ChoreStatus.Todo;
 
     public Guid CreatedByUserId { get; set; }
 

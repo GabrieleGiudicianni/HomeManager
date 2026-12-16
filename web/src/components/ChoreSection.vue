@@ -3,37 +3,48 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
-import type { Chore, ChoreRecurrence, HouseMember } from '@/api/types'
+import type { Chore, ChorePriority, ChoreRecurrence } from '@/api/types'
 import { useChoreLabels } from '@/lib/choreLabels'
-import { choreStatus, isChoreDone } from '@/lib/chores'
+import { choreStatus, choreWorkflowStatus, isChoreDone } from '@/lib/chores'
 
-const props = defineProps<{ houseId: string; members: HouseMember[] }>()
+const props = defineProps<{ houseId: string }>()
 
 const { t } = useI18n()
-const { dueDateLabel, recurrenceLabel, completedLabel } = useChoreLabels()
+const { dueDateLabel, recurrenceLabel, completedLabel, priorityLabel } = useChoreLabels()
+
+type FormMode = 'closed' | 'create' | 'edit'
+
+const priorityRank: Record<ChorePriority, number> = { Low: 0, Normal: 1, High: 2 }
 
 const chores = ref<Chore[]>([])
 const loading = ref(true)
 const error = ref('')
 
-const showForm = ref(false)
+const mode = ref<FormMode>('closed')
+const editingId = ref<string | null>(null)
 const saving = ref(false)
 const formError = ref('')
 const form = ref({
   title: '',
   notes: '',
-  assignedToUserId: '',
   dueDate: '',
   recurrence: 'None' as ChoreRecurrence,
+  priority: 'Normal' as ChorePriority,
 })
 
 const pending = ref<Record<string, boolean>>({})
 
+/** Chores are ordered by due date; on the same day the most urgent comes first. */
 const sortChores = computed(() =>
   [...chores.value].sort((a, b) => {
     const dueA = a.dueDate ?? '9999-12-31'
     const dueB = b.dueDate ?? '9999-12-31'
-    return dueA === dueB ? a.createdAt.localeCompare(b.createdAt) : dueA.localeCompare(dueB)
+
+    if (dueA !== dueB) {
+      return dueA.localeCompare(dueB)
+    }
+
+    return priorityRank[b.priority] - priorityRank[a.priority] || a.createdAt.localeCompare(b.createdAt)
   }),
 )
 
@@ -41,9 +52,11 @@ const rows = computed(() =>
   sortChores.value.map((chore) => ({
     chore,
     done: isChoreDone(chore),
+    workflow: choreWorkflowStatus(chore),
     status: choreStatus(chore),
     dueLabel: chore.dueDate ? dueDateLabel(chore.dueDate) : null,
     recurrenceLabel: recurrenceLabel(chore.recurrence),
+    priorityLabel: priorityLabel(chore.priority),
     completedLabel: completedLabel(chore),
   })),
 )
@@ -66,32 +79,95 @@ function resetForm(): void {
   form.value = {
     title: '',
     notes: '',
-    assignedToUserId: '',
     dueDate: '',
     recurrence: 'None',
+    priority: 'Normal',
   }
 }
 
-async function createChore(): Promise<void> {
+function closeForm(): void {
+  mode.value = 'closed'
+  editingId.value = null
+  formError.value = ''
+  resetForm()
+}
+
+function openCreate(): void {
+  closeForm()
+  mode.value = 'create'
+}
+
+function openEdit(chore: Chore): void {
+  mode.value = 'edit'
+  editingId.value = chore.id
+  formError.value = ''
+  form.value = {
+    title: chore.title,
+    notes: chore.notes ?? '',
+    dueDate: chore.dueDate ?? '',
+    recurrence: chore.recurrence,
+    priority: chore.priority,
+  }
+}
+
+async function save(): Promise<void> {
   saving.value = true
   formError.value = ''
 
-  try {
-    const { data } = await api.post<Chore>(`/houses/${props.houseId}/chores`, {
-      title: form.value.title.trim(),
-      notes: form.value.notes.trim() || null,
-      assignedToUserId: form.value.assignedToUserId || null,
-      dueDate: form.value.dueDate || null,
-      recurrence: form.value.recurrence,
-    })
+  const payload = {
+    title: form.value.title.trim(),
+    notes: form.value.notes.trim() || null,
+    dueDate: form.value.dueDate || null,
+    recurrence: form.value.recurrence,
+    priority: form.value.priority,
+  }
 
-    chores.value.push(data)
-    resetForm()
-    showForm.value = false
+  try {
+    if (mode.value === 'edit' && editingId.value) {
+      const { data } = await api.put<Chore>(
+        `/houses/${props.houseId}/chores/${editingId.value}`,
+        payload,
+      )
+
+      const index = chores.value.findIndex((item) => item.id === data.id)
+
+      if (index >= 0) {
+        chores.value[index] = data
+      }
+    } else {
+      const { data } = await api.post<Chore>(`/houses/${props.houseId}/chores`, payload)
+      chores.value.push(data)
+    }
+
+    closeForm()
   } catch (e) {
-    formError.value = apiErrorMessage(e, t('chores.createError'))
+    formError.value = apiErrorMessage(
+      e,
+      mode.value === 'edit' ? t('chores.updateError') : t('chores.createError'),
+    )
   } finally {
     saving.value = false
+  }
+}
+
+async function toggleStatus(chore: Chore): Promise<void> {
+  pending.value[chore.id] = true
+  error.value = ''
+
+  try {
+    const { data } = await api.post<Chore>(`/houses/${props.houseId}/chores/${chore.id}/status`, {
+      status: chore.status === 'InProgress' ? 'Todo' : 'InProgress',
+    })
+
+    const index = chores.value.findIndex((item) => item.id === chore.id)
+
+    if (index >= 0) {
+      chores.value[index] = data
+    }
+  } catch (e) {
+    error.value = apiErrorMessage(e, t('chores.statusError'))
+  } finally {
+    pending.value[chore.id] = false
   }
 }
 
@@ -124,6 +200,10 @@ async function deleteChore(chore: Chore): Promise<void> {
   try {
     await api.delete(`/houses/${props.houseId}/chores/${chore.id}`)
     chores.value = chores.value.filter((item) => item.id !== chore.id)
+
+    if (editingId.value === chore.id) {
+      closeForm()
+    }
   } catch (e) {
     error.value = apiErrorMessage(e, t('chores.deleteError'))
   } finally {
@@ -139,12 +219,16 @@ watch(() => props.houseId, load)
   <section class="card">
     <div class="card-head">
       <h2>{{ t('chores.title') }}</h2>
-      <button type="button" class="btn btn--ghost btn--small" @click="showForm = !showForm">
-        {{ showForm ? t('chores.cancel') : t('chores.add') }}
+      <button
+        type="button"
+        class="btn btn--ghost btn--small"
+        @click="mode === 'closed' ? openCreate() : closeForm()"
+      >
+        {{ mode === 'closed' ? t('chores.add') : t('chores.cancel') }}
       </button>
     </div>
 
-    <form v-if="showForm" class="form" @submit.prevent="createChore">
+    <form v-if="mode !== 'closed'" class="form" @submit.prevent="save">
       <label class="field">
         <span>{{ t('chores.form.title') }}</span>
         <input
@@ -168,18 +252,17 @@ watch(() => props.houseId, load)
 
       <div class="form-row">
         <label class="field">
-          <span>{{ t('chores.form.assignee') }}</span>
-          <select v-model="form.assignedToUserId">
-            <option value="">{{ t('chores.form.nobody') }}</option>
-            <option v-for="member in members" :key="member.userId" :value="member.userId">
-              {{ member.displayName }}
-            </option>
-          </select>
+          <span>{{ t('chores.form.due') }}</span>
+          <input v-model="form.dueDate" type="date" />
         </label>
 
         <label class="field">
-          <span>{{ t('chores.form.due') }}</span>
-          <input v-model="form.dueDate" type="date" />
+          <span>{{ t('chores.form.priority') }}</span>
+          <select v-model="form.priority">
+            <option value="Low">{{ t('chores.priorityOptions.low') }}</option>
+            <option value="Normal">{{ t('chores.priorityOptions.normal') }}</option>
+            <option value="High">{{ t('chores.priorityOptions.high') }}</option>
+          </select>
         </label>
 
         <label class="field">
@@ -196,7 +279,13 @@ watch(() => props.houseId, load)
       <p v-if="formError" class="alert alert--error">{{ formError }}</p>
 
       <button class="btn btn--primary" type="submit" :disabled="saving">
-        {{ saving ? t('chores.form.saving') : t('chores.form.submit') }}
+        {{
+          saving
+            ? t('chores.form.saving')
+            : mode === 'edit'
+              ? t('chores.form.save')
+              : t('chores.form.submit')
+        }}
       </button>
     </form>
 
@@ -211,7 +300,7 @@ watch(() => props.houseId, load)
         v-for="row in rows"
         :key="row.chore.id"
         class="chore"
-        :class="{ 'chore--done': row.done }"
+        :class="{ 'chore--done': row.done, 'chore--high': row.chore.priority === 'High' && !row.done }"
       >
         <button
           type="button"
@@ -226,15 +315,24 @@ watch(() => props.houseId, load)
         <div class="chore-body">
           <div class="chore-title-row">
             <strong>{{ row.chore.title }}</strong>
+            <span
+              v-if="row.workflow"
+              class="badge"
+              :class="`badge--${row.workflow.tone}`"
+            >
+              {{ t(row.workflow.labelKey) }}
+            </span>
             <span v-if="row.status" class="badge" :class="`badge--${row.status.tone}`">
               {{ t(row.status.labelKey) }}
             </span>
           </div>
 
           <p class="chore-meta">
-            <span>{{ row.chore.assignedToName ?? t('chores.unassigned') }}</span>
-            <template v-if="row.dueLabel"> · {{ row.dueLabel }}</template>
-            <template v-if="row.recurrenceLabel"> · {{ row.recurrenceLabel }}</template>
+            <template v-if="row.priorityLabel">{{ row.priorityLabel }}</template>
+            <template v-if="row.priorityLabel && (row.dueLabel || row.recurrenceLabel)"> · </template>
+            <template v-if="row.dueLabel">{{ row.dueLabel }}</template>
+            <template v-if="row.dueLabel && row.recurrenceLabel"> · </template>
+            <template v-if="row.recurrenceLabel">{{ row.recurrenceLabel }}</template>
           </p>
 
           <p v-if="row.chore.notes" class="chore-notes">{{ row.chore.notes }}</p>
@@ -244,14 +342,39 @@ watch(() => props.houseId, load)
           </p>
         </div>
 
-        <button
-          type="button"
-          class="btn btn--ghost btn--small chore-delete"
-          :disabled="pending[row.chore.id]"
-          @click="deleteChore(row.chore)"
-        >
-          {{ t('chores.delete') }}
-        </button>
+        <div class="chore-actions">
+          <button
+            v-if="!row.done"
+            type="button"
+            class="btn btn--ghost btn--small"
+            :disabled="pending[row.chore.id]"
+            @click="toggleStatus(row.chore)"
+          >
+            {{
+              row.chore.status === 'InProgress'
+                ? t('chores.stopProgress')
+                : t('chores.startProgress')
+            }}
+          </button>
+
+          <button
+            type="button"
+            class="btn btn--ghost btn--small"
+            :disabled="pending[row.chore.id]"
+            @click="openEdit(row.chore)"
+          >
+            {{ t('chores.edit') }}
+          </button>
+
+          <button
+            type="button"
+            class="btn btn--ghost btn--small chore-delete"
+            :disabled="pending[row.chore.id]"
+            @click="deleteChore(row.chore)"
+          >
+            {{ t('chores.delete') }}
+          </button>
+        </div>
       </li>
     </ul>
   </section>

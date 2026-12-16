@@ -115,7 +115,7 @@ watch(() => props.id, load)
         </div>
       </div>
 
-      <ChoreSection :house-id="house.id" :members="house.members" />
+      <ChoreSection :house-id="house.id" />
 
       <section class="card">
         <h2>{{ t('house.members') }}</h2>
