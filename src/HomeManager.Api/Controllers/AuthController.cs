@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using HomeManager.Api.Contracts;
 using HomeManager.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -10,6 +11,23 @@ namespace HomeManager.Api.Controllers;
 [Route("api/auth")]
 public sealed class AuthController : ControllerBase
 {
+    /// <summary>
+    /// Maps ASP.NET Identity error codes to the stable codes translated by clients.
+    /// </summary>
+    private static readonly Dictionary<string, string> IdentityErrorCodes = new()
+    {
+        ["DuplicateEmail"] = "email_already_used",
+        ["DuplicateUserName"] = "email_already_used",
+        ["InvalidEmail"] = "email_invalid",
+        ["InvalidUserName"] = "email_invalid",
+        ["PasswordTooShort"] = "password_too_short",
+        ["PasswordRequiresDigit"] = "password_requires_digit",
+        ["PasswordRequiresLower"] = "password_requires_lower",
+        ["PasswordRequiresUpper"] = "password_requires_upper",
+        ["PasswordRequiresNonAlphanumeric"] = "password_requires_non_alphanumeric",
+        ["PasswordRequiresUniqueChars"] = "password_requires_unique_chars",
+    };
+
     private readonly UserManager<ApplicationUser> _users;
     private readonly SignInManager<ApplicationUser> _signIn;
 
@@ -20,13 +38,17 @@ public sealed class AuthController : ControllerBase
     }
 
     public sealed record RegisterRequest(
-        [Required, StringLength(50, MinimumLength = 1)] string DisplayName,
-        [Required, EmailAddress] string Email,
-        [Required, MinLength(8)] string Password);
+        [Required(ErrorMessage = "required"), StringLength(50, MinimumLength = 1, ErrorMessage = "length_invalid")]
+        string DisplayName,
+        [Required(ErrorMessage = "required"), EmailAddress(ErrorMessage = "email_invalid")]
+        string Email,
+        [Required(ErrorMessage = "required"), MinLength(8, ErrorMessage = "password_too_short")]
+        string Password);
 
     public sealed record LoginRequest(
-        [Required, EmailAddress] string Email,
-        [Required] string Password,
+        [Required(ErrorMessage = "required"), EmailAddress(ErrorMessage = "email_invalid")]
+        string Email,
+        [Required(ErrorMessage = "required")] string Password,
         bool RememberMe = false);
 
     public sealed record UserResponse(Guid Id, string DisplayName, string Email);
@@ -47,12 +69,17 @@ public sealed class AuthController : ControllerBase
 
         if (!result.Succeeded)
         {
-            foreach (var error in result.Errors)
-            {
-                ModelState.AddModelError(string.Empty, error.Description);
-            }
+            var errors = result.Errors
+                .Select(error => new ApiError(
+                    IdentityErrorCodes.GetValueOrDefault(error.Code, "identity_error"),
+                    error.Description))
+                .DistinctBy(error => error.Code)
+                .ToList();
 
-            return ValidationProblem(ModelState);
+            return BadRequest(new ApiValidationError(
+                "validation_failed",
+                "One or more validation errors occurred.",
+                errors));
         }
 
         await _signIn.SignInAsync(user, isPersistent: true);

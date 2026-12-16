@@ -1,0 +1,155 @@
+# HomeManager — Roadmap
+
+> 🇮🇹 Italian version: [roadmap.it.md](roadmap.it.md)
+
+Project note written **before development started**: it is the reference for the idea, the technical options and the milestones. Sections 1 to 7 are the original, left as they were; status and decisions are updated as the project progresses.
+
+## Status
+
+| Phase | Content | Status |
+|---|---|---|
+| 1 | Preparation: GitHub repository, .NET solution, Vue 3 + TypeScript + Vite | ✅ Done |
+| 2 | Foundations: database, authentication, access permissions | ✅ Done (with a C# backend, see decisions) |
+| 3 | First usable version: login, house, invitation code, dashboard, chores | ✅ Done |
+| 4 | Calendar: appointments, deadlines, recurrences and reminders | ⏸️ Partial and postponed (recurrences done, appointments and reminders missing) |
+| 5 | Mobile experience: responsive, installable PWA, test on iPhone | ⏳ To do |
+| 6 | Publishing: hosting, security, sharing with the partner | ⏳ To do |
+| 7 | Evolution: notifications, expenses, shopping list, statistics | ⏳ To do |
+
+Current phase: **improving house and chore management**. Editing chores, priorities and the "in progress" state are done; chore list filters and dashboard blocks are still to do.
+
+Additions that were not planned, already done: Italian/English interface, a 7-day deadline agenda, error codes translated by the client.
+
+## Decisions
+
+- **C# backend (option B)** instead of Supabase: it is the owner's professional stack, and the main cost is hosting rather than code. The note recommended Supabase; the choice was made deliberately.
+- **Calendar postponed**: every phone already has a calendar. The priority goes to house and chore management, which is what the app must do better than existing calendars.
+- **No assignees**: chores are shared, every house member sees them and can do them. No per-person summary; the assignee was removed from the model.
+- **Priority and state are separate**: `Priority` (low, normal, high) drives ordering and highlighting; `Status` only has "to do" and "in progress". "Completed" stays derived from the completion history (`ChoreCompletions`), which keeps who and when: that way a recurring chore returns to the to-do list by itself and future statistics (week, month, year) already have their data. A stored "done" state would duplicate the truth and break the reopening of recurrences.
+- **Simple recurrences**: none, daily, weekly, monthly. No RRULE unless it is really needed.
+- **Real time**: for now updates appear after reloading the page. For two people that is enough; polling or SignalR only if it becomes annoying.
+- **Reminders on iPhone**: they only work with the installed PWA (iOS 16.4+), so they depend on phase 5.
+- **Authentication**: email and password with an HttpOnly cookie, not magic links (on iOS PWAs storage is separate from Safari).
+
+## 1. The idea: how it should work
+
+### Household chores
+- List of tasks to do.
+- Assignment to a person (dropped: chores are shared by all members).
+- Deadlines, priorities and recurrences.
+- Task state: to do, in progress, completed.
+
+### Appointments and calendar
+- Personal and shared appointments.
+- Household deadlines, such as bills and maintenance.
+- Daily, weekly and monthly views.
+- Reminders for important events.
+
+### Main dashboard
+- What must be done today.
+- Upcoming deadlines.
+- Overdue tasks.
+- Summary of both people's tasks.
+
+The key point is that information is **shared in real time**: when one of the two completes a chore or changes an appointment, the other sees the update immediately.
+
+## 2. Accounts, users and house management
+
+We planned a flexible structure, so as not to be limited to the current house.
+
+- Every person has their own account.
+- A person can create a new *House*.
+- The house generates an invitation code to share with the other person.
+- Whoever receives the code can join the house.
+- Every user can belong to several houses, possibly with different people and data.
+- Tasks and appointments are associated with the right house, so data does not mix.
+
+This way, in the future the same app can also be used for a second home or to organize other shared spaces.
+
+## 3. Possible technologies
+
+### Option A — Vue 3 + Supabase (recommended in the note)
+
+**Simple development, online management already in place**
+
+- Frontend with Vue 3, TypeScript and Vite.
+- Supabase for the PostgreSQL database, authentication and synchronization.
+- GitHub for versioning and code backup.
+- Static hosting to publish the web app.
+
+**Advantage:** you do not have to build login, API and database management from scratch. You can start for free, within the limits of the services.
+
+### Option B — Vue 3 + C# backend (chosen)
+
+**More control and consistency with professional skills**
+
+- Vue 3 frontend.
+- ASP.NET Core Web API backend.
+- Entity Framework Core and SQL Server or PostgreSQL.
+- Authentication and authorization implemented in the backend.
+
+**Advantage:** a more customizable architecture, reusable for future projects. It does require more work, especially for hosting, security and maintenance.
+
+### Option C — Vue 3 + Firebase
+
+**Cloud alternative oriented to interactive applications**
+
+- Vue 3 frontend.
+- Firebase Authentication.
+- Firestore for data and real-time updates.
+- Hosting and Google services.
+
+**Advantage:** good integration between authentication, database and notifications. The NoSQL model, however, requires designing data differently from a relational database.
+
+The note recommended **Vue 3 + TypeScript + Supabase + GitHub**, especially to reach a working app quickly without mandatory initial costs. The actual choice was option B.
+
+## 4. How to publish and use it
+
+### Responsive web app
+A single project for computer, tablet and phone, with an interface adapted to the screen size.
+
+### Installable PWA
+On iPhone it is added to the Home screen from Safari, with an icon and an app-like experience. It does not need to be published on the App Store.
+
+### Access from anywhere
+Data is online and synchronized. Both of you can use the app even when connected to different networks.
+
+### Hosting: cloud or home server?
+
+| Solution | Pros | Cons |
+|---|---|---|
+| Free cloud | Simple access everywhere, little maintenance | Limits of the free plan |
+| Home PC | More control over the data | PC always on, network, security and configuration required |
+| Personal VPS | Full control and continuous availability | Costs and maintenance |
+
+To start we would choose the free cloud. You can always reconsider a personal server later, without necessarily changing the frontend.
+
+## 5. Additional features for the future
+
+They are not all needed in the first version, but we can prepare a structure that supports them.
+
+- **Notifications and reminders:** alerts for deadlines, assigned tasks and appointments.
+- **Automatic recurrences:** weekly cleaning, monthly bills and periodic maintenance.
+- **Household expenses:** recording expenses, splitting them and monthly summaries.
+- **Shopping list:** shared list, added items and purchased products.
+- **Statistics:** distribution of chores and summaries of completed tasks.
+- **More users and permissions:** managing other houses, members and access levels.
+
+## 6. The development plan
+
+1. **Preparation:** recover GitHub access, create the repository and configure Vue 3, TypeScript and Vite.
+2. **Foundations:** create the Supabase project, authentication, database and access permissions.
+3. **First usable version:** login, house creation, invitation code, dashboard and chore management.
+4. **Calendar:** appointments, deadlines, recurrences and reminders.
+5. **Mobile experience:** responsive design, PWA installation and testing on iPhone.
+6. **Publishing:** hosting, security review and sharing with your partner.
+7. **Evolution:** notifications, expenses, shopping list and other features based on real needs.
+
+## 7. Where to restart concretely
+
+The first decision is the technical approach:
+
+- **Supabase:** simplifies and speeds up development, reducing the infrastructure to manage.
+- **Personal C# backend:** offers more control, but requires more work.
+
+The choice fell on the **personal C# backend**, for consistency with professional skills and for full control over authentication, data and authorization.

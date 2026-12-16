@@ -37,6 +37,51 @@ public sealed class AuthTests : ApiTestBase
         });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var body = await ReadAsync<ApiValidationErrorDto>(response);
+
+        Assert.Equal("validation_failed", body.Code);
+        Assert.Single(body.Errors, error => error.Code == "email_already_used");
+    }
+
+    [Fact]
+    public async Task Register_rejects_a_weak_password()
+    {
+        using var client = CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/auth/register", new
+        {
+            displayName = "Alice",
+            email = $"{Guid.NewGuid():N}@test.local",
+            password = "password",
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var body = await ReadAsync<ApiValidationErrorDto>(response);
+
+        Assert.Equal("validation_failed", body.Code);
+        Assert.Contains(body.Errors, error => error.Code == "password_requires_upper");
+        Assert.Contains(body.Errors, error => error.Code == "password_requires_digit");
+    }
+
+    [Fact]
+    public async Task Register_without_email_reports_a_required_field()
+    {
+        using var client = CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/auth/register", new
+        {
+            displayName = "Alice",
+            email = "",
+            password = "Password1",
+        });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var body = await ReadAsync<ValidationProblemDto>(response);
+
+        Assert.Contains(body.Errors.Values.SelectMany(messages => messages), message => message == "required");
     }
 
     [Fact]

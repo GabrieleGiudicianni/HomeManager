@@ -69,6 +69,7 @@ public sealed class AgendaTests : ApiTestBase
         var response = await client.GetAsync("/api/agenda/chores?days=0");
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("days_out_of_range", (await ReadErrorAsync(response)).Code);
     }
 
     [Fact]

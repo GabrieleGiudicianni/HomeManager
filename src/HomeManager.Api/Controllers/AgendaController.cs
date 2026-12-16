@@ -34,7 +34,7 @@ public sealed class AgendaController : ControllerBase
     {
         if (days is < 1 or > 60)
         {
-            return BadRequest(new { message = "Days must be between 1 and 60." });
+            return BadRequest(new ApiError("days_out_of_range", "Days must be between 1 and 60."));
         }
 
         var userId = GetUserId();

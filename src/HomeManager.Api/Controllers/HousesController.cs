@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using HomeManager.Api.Contracts;
 using HomeManager.Api.Services;
 using HomeManager.Domain.Entities;
 using HomeManager.Infrastructure;
@@ -36,14 +37,16 @@ public sealed class HousesController : ControllerBase
         IReadOnlyList<MemberResponse> Members);
 
     public sealed record CreateHouseRequest(
-        [Required, StringLength(100, MinimumLength = 1)] string Name);
+        [Required(ErrorMessage = "required"), StringLength(100, MinimumLength = 1, ErrorMessage = "length_invalid")]
+        string Name);
 
     public sealed record CreateInvitationRequest(int? ExpiresInDays);
 
     public sealed record InvitationResponse(string Code, DateTimeOffset ExpiresAt);
 
     public sealed record JoinHouseRequest(
-        [Required, StringLength(16, MinimumLength = 4)] string Code);
+        [Required(ErrorMessage = "required"), StringLength(16, MinimumLength = 4, ErrorMessage = "length_invalid")]
+        string Code);
 
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<HouseSummary>>> List()
@@ -70,7 +73,7 @@ public sealed class HousesController : ControllerBase
 
         if (name.Length == 0)
         {
-            return BadRequest(new { message = "House name cannot be empty." });
+            return BadRequest(new ApiError("house_name_required", "House name cannot be empty."));
         }
 
         var house = new House
@@ -150,7 +153,7 @@ public sealed class HousesController : ControllerBase
 
         if (days is < 1 or > 30)
         {
-            return BadRequest(new { message = "ExpiresInDays must be between 1 and 30." });
+            return BadRequest(new ApiError("invitation_expires_range", "ExpiresInDays must be between 1 and 30."));
         }
 
         var code = InvitationCodes.Generate();
@@ -181,17 +184,17 @@ public sealed class HousesController : ControllerBase
 
         if (invitation is null)
         {
-            return NotFound(new { message = "Invalid invitation code." });
+            return NotFound(new ApiError("invitation_invalid", "Invalid invitation code."));
         }
 
         if (invitation.IsUsed)
         {
-            return Conflict(new { message = "Invitation has already been used." });
+            return Conflict(new ApiError("invitation_used", "Invitation has already been used."));
         }
 
         if (invitation.ExpiresAt <= DateTimeOffset.UtcNow)
         {
-            return BadRequest(new { message = "Invitation has expired." });
+            return BadRequest(new ApiError("invitation_expired", "Invitation has expired."));
         }
 
         var alreadyMember = await _db.HouseMembers
@@ -199,7 +202,7 @@ public sealed class HousesController : ControllerBase
 
         if (alreadyMember)
         {
-            return Conflict(new { message = "You are already a member of this house." });
+            return Conflict(new ApiError("already_member", "You are already a member of this house."));
         }
 
         invitation.UsedByUserId = userId;
@@ -218,7 +221,7 @@ public sealed class HousesController : ControllerBase
         }
         catch (DbUpdateException)
         {
-            return Conflict(new { message = "Invitation could not be used. Please try again." });
+            return Conflict(new ApiError("invitation_failed", "Invitation could not be used. Please try again."));
         }
 
         var house = invitation.House!;

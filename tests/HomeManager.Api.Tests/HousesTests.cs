@@ -1,5 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
+using HomeManager.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeManager.Api.Tests;
 
@@ -87,6 +90,7 @@ public sealed class HousesTests : ApiTestBase
         var response = await third.PostAsJsonAsync("/api/houses/join", new { code = invitation.Code });
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("invitation_used", (await ReadErrorAsync(response)).Code);
     }
 
     [Fact]
@@ -98,6 +102,63 @@ public sealed class HousesTests : ApiTestBase
         var response = await client.PostAsJsonAsync("/api/houses/join", new { code = "ZZZZ9999" });
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("invitation_invalid", (await ReadErrorAsync(response)).Code);
+    }
+
+    [Fact]
+    public async Task Expired_invitation_is_rejected()
+    {
+        using var owner = CreateClient();
+        await RegisterAsync(owner, "Alice");
+
+        var house = await CreateHouseAsync(owner);
+        var invitation = await CreateInvitationAsync(owner, house.Id);
+
+        using (var scope = Factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HomeManagerDbContext>();
+            var stored = await db.Invitations.SingleAsync(i => i.HouseId == house.Id);
+            stored.ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(-1);
+            await db.SaveChangesAsync();
+        }
+
+        using var partner = CreateClient();
+        await RegisterAsync(partner, "Bob");
+
+        var response = await partner.PostAsJsonAsync("/api/houses/join", new { code = invitation.Code });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("invitation_expired", (await ReadErrorAsync(response)).Code);
+    }
+
+    [Fact]
+    public async Task Joining_a_house_twice_is_rejected()
+    {
+        using var owner = CreateClient();
+        await RegisterAsync(owner, "Alice");
+
+        var house = await CreateHouseAsync(owner);
+        var invitation = await CreateInvitationAsync(owner, house.Id);
+
+        var response = await owner.PostAsJsonAsync("/api/houses/join", new { code = invitation.Code });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal("already_member", (await ReadErrorAsync(response)).Code);
+    }
+
+    [Fact]
+    public async Task House_name_cannot_be_blank()
+    {
+        using var client = CreateClient();
+        await RegisterAsync(client);
+
+        var response = await client.PostAsJsonAsync("/api/houses", new { name = "   " });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var body = await ReadAsync<ValidationProblemDto>(response);
+
+        Assert.Contains(body.Errors.Values.SelectMany(messages => messages), message => message == "required");
     }
 
     [Fact]

@@ -39,8 +39,14 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout(): Promise<void> {
-    await api.post('/auth/logout')
-    user.value = null
+    try {
+      await api.post('/auth/logout')
+    } catch {
+      // The session may already be gone (expired cookie, logout from another
+      // tab, network error): clearing the local state still logs the user out.
+    } finally {
+      user.value = null
+    }
   }
 
   return { user, initialized, isAuthenticated, fetchMe, login, register, logout }

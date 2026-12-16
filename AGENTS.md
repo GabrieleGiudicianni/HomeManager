@@ -8,6 +8,8 @@ Guidelines for AI agents and contributors working on this repository.
 - Documentation files (`README.md` and any other explanatory `.md`) are kept in two synchronized versions:
   - `README.md` → English
   - `README.it.md` → Italian
+  - `docs/roadmap.md` → English
+  - `docs/roadmap.it.md` → Italian
 - When one version changes, update the other in the same change.
 
 ## Stack
@@ -20,7 +22,8 @@ Guidelines for AI agents and contributors working on this repository.
 ## Repository rules
 
 - The solution file is `HomeManager.slnx` (SLNX format, default in .NET 10).
-- Git operations (commit, branch, remote, config) are handled by the human owner: **do not run git commands**.
+- Git operations (commit, branch, remote, config) are handled by the human owner: **never commit or push**. Read-only inspection (`git status`, `git log`, `git diff`) is allowed.
+- The project plan, decisions and milestone status live in `docs/roadmap.md` and `docs/roadmap.it.md`; keep the status table up to date.
 - Database connection string: `ConnectionStrings:Default` in `src/HomeManager.Api/appsettings.json` (local instance `localhost\SQLEXPRESS`).
 
 ## Commit conventions
