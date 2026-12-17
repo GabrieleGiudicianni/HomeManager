@@ -27,6 +27,7 @@ Additions that were not planned, already done: Italian/English interface, a 7-da
 - **No assignees**: chores are shared, every house member sees them and can do them. No per-person summary; the assignee was removed from the model.
 - **Priority and state are separate**: `Priority` (low, normal, high) drives ordering and highlighting; `Status` only has "to do" and "in progress". "Completed" stays derived from the completion history (`ChoreCompletions`), which keeps who and when: that way a recurring chore returns to the to-do list by itself and future statistics (week, month, year) already have their data. A stored "done" state would duplicate the truth and break the reopening of recurrences.
 - **Simple recurrences**: none, daily, weekly, monthly. No RRULE unless it is really needed.
+- **Recurrences to be simplified (feedback)**: managing repetitive chores is still clunky; later we need shortcuts such as "skip this time", "done early" and custom intervals.
 - **Real time**: for now updates appear after reloading the page. For two people that is enough; polling or SignalR only if it becomes annoying.
 - **Reminders on iPhone**: they only work with the installed PWA (iOS 16.4+), so they depend on phase 5.
 - **Authentication**: email and password with an HttpOnly cookie, not magic links (on iOS PWAs storage is separate from Safari).

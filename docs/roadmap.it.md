@@ -27,6 +27,7 @@ Aggiunte non previste dal piano, già realizzate: interfaccia bilingue italiano/
 - **Niente assegnatari**: le faccende sono condivise, tutti i membri della casa le vedono e possono svolgerle. Nessun riepilogo per persona; l'assegnatario è stato rimosso dal modello.
 - **Priorità e stato separati**: `Priority` (bassa, normale, alta) guida ordinamento ed evidenza; `Status` ha solo "da fare" e "in corso". "Completata" resta derivata dallo storico dei completamenti (`ChoreCompletions`), che conserva chi e quando: così una faccenda ricorrente torna da sola tra le cose da fare e le statistiche future (settimana, mese, anno) hanno già i dati. Uno stato "fatto" salvato duplicherebbe la verità e romperebbe la riapertura delle ricorrenze.
 - **Ricorrenze semplici**: nessuna, giornaliera, settimanale, mensile. Niente RRULE se non servirà davvero.
+- **Ricorrenze da semplificare (feedback)**: la gestione delle faccende ripetitive è ancora macchinosa; più avanti servono scorciatoie come "salta questa volta", "fatta in anticipo" e intervalli personalizzati.
 - **Tempo reale**: per ora gli aggiornamenti si vedono ricaricando la pagina. Per due persone è sufficiente; polling o SignalR solo se diventerà fastidioso.
 - **Promemoria su iPhone**: funzionano solo con la PWA installata (iOS 16.4+), quindi dipendono dalla fase 5.
 - **Autenticazione**: email e password con cookie HttpOnly, non magic link (sulle PWA iOS lo storage è separato da Safari).
