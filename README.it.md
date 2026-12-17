@@ -146,11 +146,12 @@ L'interfaccia è disponibile in **italiano** e **inglese**. La lingua scelta vie
 - [x] Autenticazione e gestione case (API)
 - [x] Schermate frontend (login, dashboard, casa)
 - [x] Faccende
-- [x] Home con riepilogo delle scadenze (tutte / in corso)
+- [x] Home con blocchi In ritardo, Oggi e Prossimi 7 giorni (tutte / in corso)
 - [x] Interfaccia bilingue (italiano / inglese)
 - [x] Test di integrazione backend
 - [x] Ricorrenze delle faccende (nessuna / giornaliera / settimanale / mensile)
 - [x] Modifica delle faccende, priorità e stati
+- [x] Lista faccende con filtri, ricerca e ordinamento
 - [ ] Appuntamenti e viste calendario (rimandati: i telefoni hanno già un calendario)
 - [ ] PWA e notifiche
 - [ ] Spese, lista della spesa, statistiche

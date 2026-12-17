@@ -13,12 +13,17 @@ const { t } = useI18n()
 const { dueDateLabel, recurrenceLabel, completedLabel, priorityLabel } = useChoreLabels()
 
 type FormMode = 'closed' | 'create' | 'edit'
+type FilterKey = 'all' | 'todo' | 'inProgress' | 'done'
+type SortKey = 'due' | 'priority'
 
 const priorityRank: Record<ChorePriority, number> = { Low: 0, Normal: 1, High: 2 }
 
 const chores = ref<Chore[]>([])
 const loading = ref(true)
 const error = ref('')
+const filter = ref<FilterKey>('all')
+const sortBy = ref<SortKey>('due')
+const search = ref('')
 
 const mode = ref<FormMode>('closed')
 const editingId = ref<string | null>(null)
@@ -34,22 +39,86 @@ const form = ref({
 
 const pending = ref<Record<string, boolean>>({})
 
-/** Chores are ordered by due date; on the same day the most urgent comes first. */
-const sortChores = computed(() =>
-  [...chores.value].sort((a, b) => {
-    const dueA = a.dueDate ?? '9999-12-31'
-    const dueB = b.dueDate ?? '9999-12-31'
+const hasChores = computed(() => chores.value.length > 0)
 
-    if (dueA !== dueB) {
-      return dueA.localeCompare(dueB)
+const filterCounts = computed<Record<FilterKey, number>>(() => {
+  const counts: Record<FilterKey, number> = {
+    all: chores.value.length,
+    todo: 0,
+    inProgress: 0,
+    done: 0,
+  }
+
+  for (const chore of chores.value) {
+    if (isChoreDone(chore)) {
+      counts.done += 1
+    } else if (chore.status === 'InProgress') {
+      counts.inProgress += 1
+    } else {
+      counts.todo += 1
     }
+  }
 
-    return priorityRank[b.priority] - priorityRank[a.priority] || a.createdAt.localeCompare(b.createdAt)
-  }),
+  return counts
+})
+
+const filterChips = computed<Array<{ key: FilterKey; labelKey: string; count: number }>>(() =>
+  (['all', 'todo', 'inProgress', 'done'] as FilterKey[]).map((key) => ({
+    key,
+    labelKey: `chores.filters.${key}`,
+    count: filterCounts.value[key],
+  })),
 )
 
+function matchesFilter(chore: Chore): boolean {
+  switch (filter.value) {
+    case 'todo':
+      return !isChoreDone(chore) && chore.status === 'Todo'
+    case 'inProgress':
+      return !isChoreDone(chore) && chore.status === 'InProgress'
+    case 'done':
+      return isChoreDone(chore)
+    default:
+      return true
+  }
+}
+
+function compareDueDate(a: Chore, b: Chore): number {
+  const dueA = a.dueDate ?? '9999-12-31'
+  const dueB = b.dueDate ?? '9999-12-31'
+
+  return dueA.localeCompare(dueB)
+}
+
+/** Due date first; on the same day the most urgent chore comes first. */
+function compareByDue(a: Chore, b: Chore): number {
+  return (
+    compareDueDate(a, b) ||
+    priorityRank[b.priority] - priorityRank[a.priority] ||
+    a.createdAt.localeCompare(b.createdAt)
+  )
+}
+
+/** Highest priority first; between equals the closest due date wins. */
+function compareByPriority(a: Chore, b: Chore): number {
+  return (
+    priorityRank[b.priority] - priorityRank[a.priority] ||
+    compareDueDate(a, b) ||
+    a.createdAt.localeCompare(b.createdAt)
+  )
+}
+
+const visibleChores = computed(() => {
+  const query = search.value.trim().toLowerCase()
+
+  return chores.value
+    .filter(matchesFilter)
+    .filter((chore) => !query || chore.title.toLowerCase().includes(query))
+    .sort(sortBy.value === 'priority' ? compareByPriority : compareByDue)
+})
+
 const rows = computed(() =>
-  sortChores.value.map((chore) => ({
+  visibleChores.value.map((chore) => ({
     chore,
     done: isChoreDone(chore),
     workflow: choreWorkflowStatus(chore),
@@ -293,89 +362,124 @@ watch(() => props.houseId, load)
 
     <p v-if="loading" class="muted">{{ t('common.loading') }}</p>
 
-    <p v-else-if="rows.length === 0" class="muted">{{ t('chores.empty') }}</p>
+    <p v-else-if="!hasChores" class="muted">{{ t('chores.empty') }}</p>
 
-    <ul v-else class="chore-list">
-      <li
-        v-for="row in rows"
-        :key="row.chore.id"
-        class="chore"
-        :class="{ 'chore--done': row.done, 'chore--high': row.chore.priority === 'High' && !row.done }"
-      >
-        <button
-          type="button"
-          class="chore-check"
-          :disabled="pending[row.chore.id]"
-          :aria-label="t('chores.markDone', { title: row.chore.title })"
-          @click="completeChore(row.chore)"
+    <template v-else>
+      <div class="chore-toolbar">
+        <div class="tabs" role="group" :aria-label="t('chores.filter')">
+          <button
+            v-for="chip in filterChips"
+            :key="chip.key"
+            type="button"
+            class="tab"
+            :class="{ 'tab--active': filter === chip.key }"
+            @click="filter = chip.key"
+          >
+            {{ t(chip.labelKey) }}
+            <span class="tab-count">{{ chip.count }}</span>
+          </button>
+        </div>
+
+        <div class="chore-toolbar__controls">
+          <input
+            v-model="search"
+            type="search"
+            class="chore-search"
+            :placeholder="t('chores.searchPlaceholder')"
+            :aria-label="t('chores.search')"
+          />
+
+          <select v-model="sortBy" class="chore-sort" :aria-label="t('chores.sort.label')">
+            <option value="due">{{ t('chores.sort.due') }}</option>
+            <option value="priority">{{ t('chores.sort.priority') }}</option>
+          </select>
+        </div>
+      </div>
+
+      <p v-if="rows.length === 0" class="muted">{{ t('chores.emptyFiltered') }}</p>
+
+      <ul v-else class="chore-list">
+        <li
+          v-for="row in rows"
+          :key="row.chore.id"
+          class="chore"
+          :class="{ 'chore--done': row.done, 'chore--high': row.chore.priority === 'High' && !row.done }"
         >
-          ✓
-        </button>
-
-        <div class="chore-body">
-          <div class="chore-title-row">
-            <strong>{{ row.chore.title }}</strong>
-            <span
-              v-if="row.workflow"
-              class="badge"
-              :class="`badge--${row.workflow.tone}`"
-            >
-              {{ t(row.workflow.labelKey) }}
-            </span>
-            <span v-if="row.status" class="badge" :class="`badge--${row.status.tone}`">
-              {{ t(row.status.labelKey) }}
-            </span>
+          <button
+            type="button"
+            class="chore-check"
+            :disabled="pending[row.chore.id]"
+            :aria-label="t('chores.markDone', { title: row.chore.title })"
+            @click="completeChore(row.chore)"
+          >
+            ✓
+          </button>
+  
+          <div class="chore-body">
+            <div class="chore-title-row">
+              <strong>{{ row.chore.title }}</strong>
+              <span
+                v-if="row.workflow"
+                class="badge"
+                :class="`badge--${row.workflow.tone}`"
+              >
+                {{ t(row.workflow.labelKey) }}
+              </span>
+              <span v-if="row.status" class="badge" :class="`badge--${row.status.tone}`">
+                {{ t(row.status.labelKey) }}
+              </span>
+            </div>
+  
+            <p class="chore-meta">
+              <template v-if="row.priorityLabel">{{ row.priorityLabel }}</template>
+              <template v-if="row.priorityLabel && (row.dueLabel || row.recurrenceLabel)"> · </template>
+              <template v-if="row.dueLabel">{{ row.dueLabel }}</template>
+              <template v-if="row.dueLabel && row.recurrenceLabel"> · </template>
+              <template v-if="row.recurrenceLabel">{{ row.recurrenceLabel }}</template>
+            </p>
+  
+            <p v-if="row.chore.notes" class="chore-notes">{{ row.chore.notes }}</p>
+  
+            <p v-if="row.completedLabel" class="hint">
+              {{ t('chores.lastTime', { date: row.completedLabel }) }}
+            </p>
           </div>
-
-          <p class="chore-meta">
-            <template v-if="row.priorityLabel">{{ row.priorityLabel }}</template>
-            <template v-if="row.priorityLabel && (row.dueLabel || row.recurrenceLabel)"> · </template>
-            <template v-if="row.dueLabel">{{ row.dueLabel }}</template>
-            <template v-if="row.dueLabel && row.recurrenceLabel"> · </template>
-            <template v-if="row.recurrenceLabel">{{ row.recurrenceLabel }}</template>
-          </p>
-
-          <p v-if="row.chore.notes" class="chore-notes">{{ row.chore.notes }}</p>
-
-          <p v-if="row.completedLabel" class="hint">
-            {{ t('chores.lastTime', { date: row.completedLabel }) }}
-          </p>
-        </div>
-
-        <div class="chore-actions">
-          <button
-            v-if="!row.done"
-            type="button"
-            class="btn btn--ghost btn--small"
-            :disabled="pending[row.chore.id]"
-            @click="toggleStatus(row.chore)"
-          >
-            {{
-              row.chore.status === 'InProgress'
-                ? t('chores.stopProgress')
-                : t('chores.startProgress')
-            }}
-          </button>
-
-          <button
-            type="button"
-            class="btn btn--ghost btn--small"
-            :disabled="pending[row.chore.id]"
-            @click="openEdit(row.chore)"
-          >
-            {{ t('chores.edit') }}
-          </button>
-
-          <button
-            type="button"
-            class="btn btn--ghost btn--small chore-delete"
-            :disabled="pending[row.chore.id]"
-            @click="deleteChore(row.chore)"
-          >
-            {{ t('chores.delete') }}
-          </button>
-        </div>
-      </li>
-    </ul>
+  
+          <div class="chore-actions">
+            <button
+              v-if="!row.done"
+              type="button"
+              class="btn btn--ghost btn--small"
+              :disabled="pending[row.chore.id]"
+              @click="toggleStatus(row.chore)"
+            >
+              {{
+                row.chore.status === 'InProgress'
+                  ? t('chores.stopProgress')
+                  : t('chores.startProgress')
+              }}
+            </button>
+  
+            <button
+              type="button"
+              class="btn btn--ghost btn--small"
+              :disabled="pending[row.chore.id]"
+              @click="openEdit(row.chore)"
+            >
+              {{ t('chores.edit') }}
+            </button>
+  
+            <button
+              type="button"
+              class="btn btn--ghost btn--small chore-delete"
+              :disabled="pending[row.chore.id]"
+              @click="deleteChore(row.chore)"
+            >
+              {{ t('chores.delete') }}
+            </button>
+          </div>
+        </li>
+      </ul>
+    </template>
   </section>
 </template>

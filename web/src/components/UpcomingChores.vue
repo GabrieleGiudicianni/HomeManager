@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
@@ -51,7 +51,8 @@ const visibleRows = computed(() =>
     : activeRows.value,
 )
 
-const groups = computed(() => {
+/** One block per period: overdue, today and the rest of the 7-day window. */
+const blocks = computed(() => {
   const today = localIsoDate()
   const rows = visibleRows.value
 
@@ -59,22 +60,33 @@ const groups = computed(() => {
     {
       key: 'late',
       title: t('agenda.groups.late'),
+      tone: 'danger',
       rows: rows.filter((row) => (row.dueDate ?? '') < today),
     },
     {
       key: 'today',
       title: t('agenda.groups.today'),
+      tone: 'warning',
       rows: rows.filter((row) => row.dueDate === today),
     },
     {
       key: 'soon',
       title: t('agenda.groups.soon', { days }),
+      tone: 'success',
       rows: rows.filter((row) => (row.dueDate ?? '') > today),
     },
-  ].filter((group) => group.rows.length > 0)
+  ].filter((block) => block.rows.length > 0)
 })
 
 const total = computed(() => visibleRows.value.length)
+
+// When the last in-progress chore is completed, the filter chip disappears:
+// fall back to "All" so the list is not stuck on an unreachable filter.
+watch(inProgressCount, (count) => {
+  if (count === 0) {
+    filter.value = 'all'
+  }
+})
 
 async function load(silent = false): Promise<void> {
   if (!silent) {
@@ -111,48 +123,57 @@ onMounted(() => load())
 </script>
 
 <template>
-  <section class="card">
-    <div class="card-head">
-      <h2>{{ t('agenda.title') }}</h2>
-      <span v-if="total > 0" class="badge">{{ total }}</span>
-    </div>
+  <div class="agenda">
+    <section v-if="error || loading || total === 0" class="card">
+      <div class="card-head">
+        <h2>{{ t('agenda.title') }}</h2>
+      </div>
 
-    <div
-      v-if="inProgressCount > 0"
-      class="tabs"
-      role="group"
-      :aria-label="t('agenda.filter')"
-    >
-      <button
-        v-for="chip in chips"
-        :key="chip.key"
-        type="button"
-        class="tab"
-        :class="{ 'tab--active': filter === chip.key }"
-        @click="filter = chip.key"
-      >
-        {{ chip.label }}
-        <span class="tab-count">{{ chip.count }}</span>
-      </button>
-    </div>
+      <p v-if="error" class="alert alert--error">{{ error }}</p>
 
-    <p v-if="error" class="alert alert--error">{{ error }}</p>
+      <p v-else-if="loading" class="muted">{{ t('common.loading') }}</p>
 
-    <p v-else-if="loading" class="muted">{{ t('common.loading') }}</p>
-
-    <p v-else-if="total === 0" class="muted">
-      <template v-if="filter !== 'all'">
-        {{ t('agenda.empty.filtered') }}
-      </template>
-      <template v-else>{{ t('agenda.empty.all', { days }) }}</template>
-    </p>
+      <p v-else class="muted">
+        <template v-if="filter !== 'all'">
+          {{ t('agenda.empty.filtered') }}
+        </template>
+        <template v-else>{{ t('agenda.empty.all', { days }) }}</template>
+      </p>
+    </section>
 
     <template v-else>
-      <div v-for="group in groups" :key="group.key" class="agenda-group">
-        <h3>{{ group.title }}</h3>
+      <div
+        v-if="inProgressCount > 0"
+        class="tabs agenda-tabs"
+        role="group"
+        :aria-label="t('agenda.filter')"
+      >
+        <button
+          v-for="chip in chips"
+          :key="chip.key"
+          type="button"
+          class="tab"
+          :class="{ 'tab--active': filter === chip.key }"
+          @click="filter = chip.key"
+        >
+          {{ chip.label }}
+          <span class="tab-count">{{ chip.count }}</span>
+        </button>
+      </div>
+
+      <section
+        v-for="block in blocks"
+        :key="block.key"
+        class="card dashboard-block"
+        :class="`dashboard-block--${block.key}`"
+      >
+        <div class="card-head">
+          <h2>{{ block.title }}</h2>
+          <span class="badge" :class="`badge--${block.tone}`">{{ block.rows.length }}</span>
+        </div>
 
         <ul class="chore-list">
-          <li v-for="row in group.rows" :key="row.id" class="chore">
+          <li v-for="row in block.rows" :key="row.id" class="chore">
             <button
               type="button"
               class="chore-check"
@@ -187,7 +208,7 @@ onMounted(() => load())
             </div>
           </li>
         </ul>
-      </div>
+      </section>
     </template>
-  </section>
+  </div>
 </template>

@@ -146,11 +146,12 @@ The interface is available in **Italian** and **English**. The selected language
 - [x] Authentication and house management (API)
 - [x] Frontend screens (login, dashboard, house)
 - [x] Chores
-- [x] Home dashboard with upcoming deadlines (all / in progress)
+- [x] Home dashboard with overdue, today and next 7 days blocks (all / in progress)
 - [x] Bilingual interface (Italian / English)
 - [x] Backend integration tests
 - [x] Recurrences for chores (none / daily / weekly / monthly)
 - [x] Editing chores, priorities and states
+- [x] Chore list with filters, search and sorting
 - [ ] Appointments and calendar views (postponed: phones already have a calendar)
 - [ ] PWA and notifications
 - [ ] Expenses, shopping list, statistics

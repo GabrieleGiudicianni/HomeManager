@@ -16,7 +16,7 @@ Nota di progetto scritta **prima dell'inizio dello sviluppo**: è il riferimento
 | 6 | Pubblicazione: hosting, sicurezza, condivisione con la compagna | ⏳ Da fare |
 | 7 | Evoluzione: notifiche, spese, lista della spesa, statistiche | ⏳ Da fare |
 
-Fase in corso: **miglioramento della gestione di casa e faccende**. Sono pronti modifica delle faccende, priorità e stato "in corso"; restano i filtri dell'elenco faccende e i blocchi della dashboard.
+Fase in corso: **miglioramento della gestione di casa e faccende**. Sono pronti modifica delle faccende, priorità e stato "in corso", filtri, ricerca e ordinamento della lista faccende, e i blocchi della dashboard (Oggi / In ritardo / Prossimi 7 giorni). Prossimo passo: la fase 5 (esperienza mobile: responsive, PWA installabile, prova su iPhone).
 
 Aggiunte non previste dal piano, già realizzate: interfaccia bilingue italiano/inglese, agenda delle scadenze a 7 giorni, codici d'errore tradotti dal client.
 

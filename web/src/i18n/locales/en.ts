@@ -124,6 +124,21 @@ export default {
     markDone: 'Mark as done: {title}',
     lastTime: 'Last time: {date}',
     completedBy: '{date} by {name}',
+    filter: 'Filter chores',
+    filters: {
+      all: 'All',
+      todo: 'To do',
+      inProgress: 'In progress',
+      done: 'Done',
+    },
+    search: 'Search chores',
+    searchPlaceholder: 'Search by title…',
+    sort: {
+      label: 'Sort by',
+      due: 'Due date',
+      priority: 'Priority',
+    },
+    emptyFiltered: 'No chore matches the filter or search.',
     form: {
       title: 'Title',
       titlePlaceholder: 'e.g. Do the laundry',

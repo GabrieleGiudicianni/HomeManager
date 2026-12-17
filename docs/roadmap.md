@@ -16,7 +16,7 @@ Project note written **before development started**: it is the reference for the
 | 6 | Publishing: hosting, security, sharing with the partner | ⏳ To do |
 | 7 | Evolution: notifications, expenses, shopping list, statistics | ⏳ To do |
 
-Current phase: **improving house and chore management**. Editing chores, priorities and the "in progress" state are done; chore list filters and dashboard blocks are still to do.
+Current phase: **improving house and chore management** is complete. Editing chores, priorities and the "in progress" state are done, together with chore list filters, search and sorting, and the dashboard blocks (Today / Overdue / Next 7 days). Next step: phase 5 (mobile experience: responsive, installable PWA, test on iPhone).
 
 Additions that were not planned, already done: Italian/English interface, a 7-day deadline agenda, error codes translated by the client.
 

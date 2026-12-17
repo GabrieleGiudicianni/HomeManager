@@ -18,15 +18,17 @@ export function localIsoDate(moment: Date = new Date()): string {
 }
 
 /**
- * A chore is done when its last completion happened on or after its due date,
- * or at all when it has no due date.
+ * A one-off chore is done as soon as it has a completion, even before its due
+ * date. A recurring chore is done only when its last completion happened on or
+ * after the current due date: completing it advances the due date, so it comes
+ * back as to do for the next occurrence.
  */
 export function isChoreDone(chore: Chore): boolean {
   if (!chore.lastCompletedAt) {
     return false
   }
 
-  if (!chore.dueDate) {
+  if (chore.recurrence === 'None' || !chore.dueDate) {
     return true
   }
 

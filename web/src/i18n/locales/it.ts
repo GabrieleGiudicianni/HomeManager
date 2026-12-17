@@ -125,6 +125,21 @@ export default {
     markDone: 'Segna come fatta: {title}',
     lastTime: 'Ultima volta: {date}',
     completedBy: '{date} da {name}',
+    filter: 'Filtra le faccende',
+    filters: {
+      all: 'Tutte',
+      todo: 'Da fare',
+      inProgress: 'In corso',
+      done: 'Fatte',
+    },
+    search: 'Cerca faccende',
+    searchPlaceholder: 'Cerca per titolo…',
+    sort: {
+      label: 'Ordina per',
+      due: 'Scadenza',
+      priority: 'Priorità',
+    },
+    emptyFiltered: 'Nessuna faccenda corrisponde al filtro o alla ricerca.',
     form: {
       title: 'Titolo',
       titlePlaceholder: 'Es. Fare la lavatrice',
