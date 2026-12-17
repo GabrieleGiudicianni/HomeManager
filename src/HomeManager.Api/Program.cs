@@ -33,12 +33,18 @@ builder.Services
     .AddEntityFrameworkStores<HomeManagerDbContext>()
     .AddDefaultTokenProviders();
 
+var isLocalEnvironment = builder.Environment.IsDevelopment()
+    || builder.Environment.IsEnvironment("Testing");
+
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.Name = "HomeManager.Auth";
     options.Cookie.HttpOnly = true;
     options.Cookie.SameSite = SameSiteMode.Lax;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    // Production cookies are HTTPS-only; local development and tests may run on HTTP.
+    options.Cookie.SecurePolicy = isLocalEnvironment
+        ? CookieSecurePolicy.SameAsRequest
+        : CookieSecurePolicy.Always;
     options.ExpireTimeSpan = TimeSpan.FromDays(14);
     options.SlidingExpiration = true;
 
@@ -62,6 +68,11 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+}
+
+if (!isLocalEnvironment)
+{
+    app.UseHsts();
 }
 
 app.UseHttpsRedirection();

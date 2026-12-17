@@ -48,8 +48,11 @@ npm install --prefix web
 npm run dev --prefix web
 ```
 
-- Web: `http://localhost:5173`
+- Web: `https://localhost:5173`
+- The dev server uses a self-signed certificate: accept the browser warning on first visit. Login and registration credentials therefore only travel over HTTPS.
 - Calls to `/api` are forwarded to the API by the Vite proxy configured in `web/vite.config.ts`.
+
+**Production security:** the API enables HSTS and `Secure` + `HttpOnly` + `SameSite=Lax` cookies; publish the app behind HTTPS only (for example a reverse proxy with TLS) and never expose the HTTP port. If the proxy terminates TLS, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` on the API.
 
 **Database**
 

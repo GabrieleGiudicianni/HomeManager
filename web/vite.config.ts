@@ -1,5 +1,6 @@
 import { fileURLToPath, URL } from 'node:url'
 
+import basicSsl from '@vitejs/plugin-basic-ssl'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
@@ -9,6 +10,8 @@ export default defineConfig({
   plugins: [
     vue(),
     vueDevTools(),
+    // Serve the dev server over HTTPS too, so passwords never travel in clear.
+    basicSsl(),
   ],
   resolve: {
     alias: {

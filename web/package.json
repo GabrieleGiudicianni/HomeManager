@@ -24,6 +24,7 @@
   "devDependencies": {
     "@tsconfig/node26": "^26.0.2",
     "@types/node": "^26.6.11",
+    "@vitejs/plugin-basic-ssl": "^2.3.0",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/eslint-config-typescript": "^14.9.0",
     "@vue/tsconfig": "^0.9.1",
