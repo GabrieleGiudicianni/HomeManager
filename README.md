@@ -52,17 +52,39 @@ npm run dev --prefix web
 - The dev server uses a self-signed certificate: accept the browser warning on first visit. Login and registration credentials therefore only travel over HTTPS.
 - Calls to `/api` are forwarded to the API by the Vite proxy configured in `web/vite.config.ts`.
 
-**Production security:** the API enables HSTS and `Secure` + `HttpOnly` + `SameSite=Lax` cookies; publish the app behind HTTPS only (for example a reverse proxy with TLS) and never expose the HTTP port. If the proxy terminates TLS, set `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true` on the API.
+**Production security:** the API enables HSTS and `Secure` + `HttpOnly` + `SameSite=Lax` cookies; publish the app behind HTTPS only (for example Azure App Service or a reverse proxy with TLS) and never expose the HTTP port. Outside development the API trusts the forwarded headers sent by the TLS-terminating proxy.
 
 **Database**
 
-The default connection string points to the local `SQLEXPRESS` instance:
+The local development connection string points to the `SQLEXPRESS` instance and lives in `src/HomeManager.Api/appsettings.Development.json`:
 
 ```
 Server=localhost\SQLEXPRESS;Database=HomeManager;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True
 ```
 
-It can be configured in `src/HomeManager.Api/appsettings.json` or via the `ConnectionStrings__Default` environment variable.
+`appsettings.json` contains no connection string: in production it must be provided through the `ConnectionStrings__Default` environment variable.
+
+## Publishing and production
+
+In production the API serves the compiled Vue app from `wwwroot` on the same origin, with SPA fallback for client-side routes (`/login`, `/houses/...`) while unknown `/api` routes stay `404`.
+
+**Build and package**
+
+```powershell
+.\scripts\publish.ps1
+```
+
+During publish the API project runs `npm ci` (if `web/node_modules` is missing) and `npm run build`, then copies `web/dist` into the publish output. Results: `artifacts/publish/` and `artifacts/homemanager.zip`.
+
+**Test locally in Production mode**
+
+```powershell
+.\scripts\run-production.ps1
+```
+
+Starts the published app on `https://localhost:7261` against the local `SQLEXPRESS` database. Pending EF Core migrations are applied automatically on startup when `Database:ApplyMigrationsOnStartup` is `true` (the default in Production). Production cookies require HTTPS.
+
+**Azure deployment:** step-by-step guide in [docs/deploy-azure.md](docs/deploy-azure.md) (App Service F1 + Azure SQL free tier).
 
 ## API endpoints
 
@@ -155,6 +177,7 @@ The interface is available in **Italian** and **English**. The selected language
 - [x] Recurrences for chores (none / daily / weekly / monthly)
 - [x] Editing chores, priorities and states
 - [x] Chore list with filters, search and sorting
+- [x] Production build: frontend served by the API, migrations at startup, Azure deployment guide
 - [ ] Appointments and calendar views (postponed: phones already have a calendar)
 - [ ] PWA and notifications
 - [ ] Expenses, shopping list, statistics

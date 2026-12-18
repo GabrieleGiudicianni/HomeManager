@@ -13,10 +13,10 @@ Project note written **before development started**: it is the reference for the
 | 3 | First usable version: login, house, invitation code, dashboard, chores | ✅ Done |
 | 4 | Calendar: appointments, deadlines, recurrences and reminders | ⏸️ Partial and postponed (recurrences done, appointments and reminders missing) |
 | 5 | Mobile experience: responsive, installable PWA, test on iPhone | ⏳ To do |
-| 6 | Publishing: hosting, security, sharing with the partner | ⏳ To do |
+| 6 | Publishing: hosting, security, sharing with the partner | 🔄 In progress (production setup and Azure guide ready; first deploy pending) |
 | 7 | Evolution: notifications, expenses, shopping list, statistics | ⏳ To do |
 
-Current phase: **improving house and chore management** is complete. Editing chores, priorities and the "in progress" state are done, together with chore list filters, search and sorting, and the dashboard blocks (Today / Overdue / Next 7 days). Next step: phase 5 (mobile experience: responsive, installable PWA, test on iPhone).
+Current phase: **publishing**. The project is ready for production: the API serves the compiled Vue app on the same origin with SPA fallback, production configuration has no secrets in the repository, EF Core migrations are applied at startup, and Azure SQL wake-up is handled with retries. Next step: create the Azure resources (App Service F1 + Azure SQL free tier with Auto-pause), deploy and measure the free monthly vCore consumption. Phase 5 (mobile experience: responsive, installable PWA, test on iPhone) follows.
 
 Additions that were not planned, already done: Italian/English interface, a 7-day deadline agenda, error codes translated by the client.
 
@@ -31,6 +31,7 @@ Additions that were not planned, already done: Italian/English interface, a 7-da
 - **Real time**: for now updates appear after reloading the page. For two people that is enough; polling or SignalR only if it becomes annoying.
 - **Reminders on iPhone**: they only work with the installed PWA (iOS 16.4+), so they depend on phase 5.
 - **Authentication**: email and password with an HttpOnly cookie, not magic links (on iOS PWAs storage is separate from Safari).
+- **Hosting: Azure App Service F1 + Azure SQL free tier** (with Auto-pause): always-free tiers, target 0 €/month, same SQL Server stack with no database migration. The trade-offs are cold starts (app unloaded after ~20 minutes of inactivity, SQL paused after 15 minutes), the free monthly limits (60 CPU minutes/day on F1, 100,000 vCore-seconds/month on SQL) and no custom domain on F1. Plan: measure real consumption for a few weeks before deciding whether to upgrade (SQL Basic ~5 $/month or B1 ~13 $/month) or stay free. Steps in [deploy-azure.md](deploy-azure.md).
 
 ## 1. The idea: how it should work
 

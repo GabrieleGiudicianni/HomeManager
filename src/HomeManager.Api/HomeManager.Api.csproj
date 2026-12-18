@@ -4,6 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Path to the Vue application whose build output is served in production. -->
+    <SpaRoot>$(MSBuildProjectDirectory)\..\..\web</SpaRoot>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,5 +20,22 @@
     <ProjectReference Include="..\HomeManager.Domain\HomeManager.Domain.csproj" />
     <ProjectReference Include="..\HomeManager.Infrastructure\HomeManager.Infrastructure.csproj" />
   </ItemGroup>
+
+  <!-- Build the Vue app and include it in the publish output under wwwroot. -->
+  <Target Name="BuildFrontend" BeforeTargets="ComputeFilesToPublish" Condition="'$(SkipFrontendBuild)' != 'true'">
+    <Exec Command="npm ci --prefix &quot;$(SpaRoot)&quot;" Condition="!Exists('$(SpaRoot)\node_modules')" />
+    <Exec Command="npm run build --prefix &quot;$(SpaRoot)&quot;" />
+  </Target>
+
+  <Target Name="IncludeFrontendInPublish" AfterTargets="ComputeFilesToPublish" Condition="Exists('$(SpaRoot)\dist\index.html')">
+    <ItemGroup>
+      <FrontendDist Include="$(SpaRoot)\dist\**\*" />
+      <ResolvedFileToPublish Include="@(FrontendDist)">
+        <RelativePath>wwwroot\%(RecursiveDir)%(Filename)%(Extension)</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
 
 </Project>
