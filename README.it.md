@@ -84,7 +84,9 @@ Durante la publish il progetto API esegue `npm ci` (se `web/node_modules` manca)
 
 Avvia l'app pubblicata su `https://localhost:7261` con il database locale `SQLEXPRESS`. Le migrazioni EF Core pendenti vengono applicate automaticamente all'avvio quando `Database:ApplyMigrationsOnStartup` è `true` (predefinito in Production). I cookie di produzione richiedono HTTPS.
 
-**Deploy su Azure:** guida passo passo in [docs/deploy-azure.it.md](docs/deploy-azure.it.md) (App Service F1 + Azure SQL free tier).
+**Deploy su Azure:** l'app è online su Azure (App Service F1 + Azure SQL free tier, 0 €/mese). La guida passo passo — con upgrade dell'account free, note dal deploy reale e procedura di aggiornamento — è in [docs/deploy-azure.it.md](docs/deploy-azure.it.md).
+
+**Aggiornare l'app online:** applica la modifica in locale, esegui test e build, crea il pacchetto con `.\scripts\publish.ps1`, poi carica il nuovo `artifacts/homemanager.zip` da Kudu **Deployments → Quick Deploy** (oppure con `az webapp deploy`). Le migrazioni EF Core pendenti vengono applicate automaticamente al successivo avvio in produzione; segreti e database restano invariati. Procedura completa nella guida deploy, sezione 7.
 
 ## Endpoint API
 
@@ -178,6 +180,7 @@ L'interfaccia è disponibile in **italiano** e **inglese**. La lingua scelta vie
 - [x] Modifica delle faccende, priorità e stati
 - [x] Lista faccende con filtri, ricerca e ordinamento
 - [x] Build di produzione: frontend servito dall'API, migrazioni all'avvio, guida deploy Azure
+- [x] Deploy online su Azure (App Service F1 + Azure SQL free tier, 0 €/mese)
 - [ ] Appuntamenti e viste calendario (rimandati: i telefoni hanno già un calendario)
 - [ ] PWA e notifiche
 - [ ] Spese, lista della spesa, statistiche

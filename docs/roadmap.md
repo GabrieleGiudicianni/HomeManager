@@ -12,11 +12,11 @@ Project note written **before development started**: it is the reference for the
 | 2 | Foundations: database, authentication, access permissions | ✅ Done (with a C# backend, see decisions) |
 | 3 | First usable version: login, house, invitation code, dashboard, chores | ✅ Done |
 | 4 | Calendar: appointments, deadlines, recurrences and reminders | ⏸️ Partial and postponed (recurrences done, appointments and reminders missing) |
-| 5 | Mobile experience: responsive, installable PWA, test on iPhone | ⏳ To do |
-| 6 | Publishing: hosting, security, sharing with the partner | 🔄 In progress (production setup and Azure guide ready; first deploy pending) |
+| 5 | Mobile experience: responsive, installable PWA, test on iPhone | ⏳ To do (next) |
+| 6 | Publishing: hosting, security, sharing with the partner | ✅ Done (online on Azure at 0 €/month) |
 | 7 | Evolution: notifications, expenses, shopping list, statistics | ⏳ To do |
 
-Current phase: **publishing**. The project is ready for production: the API serves the compiled Vue app on the same origin with SPA fallback, production configuration has no secrets in the repository, EF Core migrations are applied at startup, and Azure SQL wake-up is handled with retries. Next step: create the Azure resources (App Service F1 + Azure SQL free tier with Auto-pause), deploy and measure the free monthly vCore consumption. Phase 5 (mobile experience: responsive, installable PWA, test on iPhone) follows.
+Current phase: **phase 5 (mobile experience)**. Publishing is complete: the app is online on Azure App Service F1 (Italy North) with Azure SQL free tier (France Central, Auto-pause, overage billing disabled). The subscription was upgraded to Pay-As-You-Go so the always-free tiers keep running with no expiry; the deployment, update workflow and cost monitoring are documented in [deploy-azure.md](deploy-azure.md). Next: PWA manifest and icons, installable experience on iPhone and notifications.
 
 Additions that were not planned, already done: Italian/English interface, a 7-day deadline agenda, error codes translated by the client.
 
@@ -31,7 +31,7 @@ Additions that were not planned, already done: Italian/English interface, a 7-da
 - **Real time**: for now updates appear after reloading the page. For two people that is enough; polling or SignalR only if it becomes annoying.
 - **Reminders on iPhone**: they only work with the installed PWA (iOS 16.4+), so they depend on phase 5.
 - **Authentication**: email and password with an HttpOnly cookie, not magic links (on iOS PWAs storage is separate from Safari).
-- **Hosting: Azure App Service F1 + Azure SQL free tier** (with Auto-pause): always-free tiers, target 0 €/month, same SQL Server stack with no database migration. The trade-offs are cold starts (app unloaded after ~20 minutes of inactivity, SQL paused after 15 minutes), the free monthly limits (60 CPU minutes/day on F1, 100,000 vCore-seconds/month on SQL) and no custom domain on F1. Plan: measure real consumption for a few weeks before deciding whether to upgrade (SQL Basic ~5 $/month or B1 ~13 $/month) or stay free. Steps in [deploy-azure.md](deploy-azure.md).
+- **Hosting: Azure App Service F1 + Azure SQL free tier** (with Auto-pause): always-free tiers, target 0 €/month, same SQL Server stack with no database migration. The trade-offs are cold starts (app unloaded after ~20 minutes of inactivity, SQL paused after 15 minutes), the free monthly limits (60 CPU minutes/day on F1, 100,000 vCore-seconds/month on SQL) and no custom domain on F1. Deployed: SQL in France Central, App Service in Italy North (F1 quota was 0 in France Central; the two resources can live in different regions). The Azure free account was upgraded to Pay-As-You-Go because its 30-day credit expires; F1 and the SQL free tier remain always-free, and the SQL free database is configured with **Overage billing: Disabled** so reaching the monthly limit pauses it until the next month instead of charging. Plan: monitor real consumption (2–3 short sessions per day is safe; about 15 minutes of auto-pause tail is charged per wake-up) before deciding whether to upgrade (SQL Basic ~5 $/month or B1 ~13 $/month) or stay free. Steps in [deploy-azure.md](deploy-azure.md).
 
 ## 1. The idea: how it should work
 

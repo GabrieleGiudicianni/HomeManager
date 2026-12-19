@@ -12,11 +12,11 @@ Nota di progetto scritta **prima dell'inizio dello sviluppo**: è il riferimento
 | 2 | Fondamenta: database, autenticazione, permessi di accesso | ✅ Completata (con backend C#, vedi decisioni) |
 | 3 | Prima versione utilizzabile: login, casa, codice invito, dashboard, faccende | ✅ Completata |
 | 4 | Calendario: impegni, scadenze, ricorrenze e promemoria | ⏸️ Parziale e rimandata (fatte le ricorrenze, mancano appuntamenti e promemoria) |
-| 5 | Esperienza mobile: responsive, PWA installabile, prova su iPhone | ⏳ Da fare |
-| 6 | Pubblicazione: hosting, sicurezza, condivisione con la compagna | 🔄 In corso (preparazione produzione e guida Azure pronte; primo deploy da fare) |
+| 5 | Esperienza mobile: responsive, PWA installabile, prova su iPhone | ⏳ Da fare (prossima) |
+| 6 | Pubblicazione: hosting, sicurezza, condivisione con la compagna | ✅ Completata (online su Azure a 0 €/mese) |
 | 7 | Evoluzione: notifiche, spese, lista della spesa, statistiche | ⏳ Da fare |
 
-Fase in corso: **pubblicazione**. Il progetto è pronto per la produzione: l'API serve l'app Vue compilata sulla stessa origine con fallback SPA, la configurazione di produzione non contiene segreti nel repository, le migrazioni EF Core vengono applicate all'avvio e il risveglio di Azure SQL è gestito con retry. Prossimo passo: creare le risorse Azure (App Service F1 + Azure SQL free tier con Auto-pause), fare il deploy e misurare il consumo mensile di vCore-secondi. Dopo segue la fase 5 (esperienza mobile: responsive, PWA installabile, prova su iPhone).
+Fase in corso: **fase 5 (esperienza mobile)**. La pubblicazione è completata: l'app è online su Azure App Service F1 (Italy North) con Azure SQL free tier (France Central, Auto-pause, overage billing disabilitato). La sottoscrizione è stata portata a Pay-As-You-Go così i tier sempre gratuiti continuano senza scadenza; deploy, aggiornamenti e monitoraggio dei costi sono documentati in [deploy-azure.it.md](deploy-azure.it.md). Prossimo passo: manifest e icone PWA, installazione su iPhone e notifiche.
 
 Aggiunte non previste dal piano, già realizzate: interfaccia bilingue italiano/inglese, agenda delle scadenze a 7 giorni, codici d'errore tradotti dal client.
 
@@ -31,7 +31,7 @@ Aggiunte non previste dal piano, già realizzate: interfaccia bilingue italiano/
 - **Tempo reale**: per ora gli aggiornamenti si vedono ricaricando la pagina. Per due persone è sufficiente; polling o SignalR solo se diventerà fastidioso.
 - **Promemoria su iPhone**: funzionano solo con la PWA installata (iOS 16.4+), quindi dipendono dalla fase 5.
 - **Autenticazione**: email e password con cookie HttpOnly, non magic link (sulle PWA iOS lo storage è separato da Safari).
-- **Hosting: Azure App Service F1 + Azure SQL free tier** (con Auto-pause): tier sempre gratuiti, obiettivo 0 €/mese, stessa stack SQL Server senza migrare il database. Il prezzo sono i cold start (app scaricata dopo ~20 minuti di inattività, SQL in pausa dopo 15 minuti), i limiti mensili gratuiti (60 minuti CPU/giorno su F1, 100.000 vCore-secondi/mese su SQL) e niente dominio personalizzato su F1. Piano: misurare il consumo reale per qualche settimana prima di decidere se passare a un piano superiore (SQL Basic ~5 $/mese o B1 ~13 $/mese) o restare gratis. Passi in [deploy-azure.it.md](deploy-azure.it.md).
+- **Hosting: Azure App Service F1 + Azure SQL free tier** (con Auto-pause): tier sempre gratuiti, obiettivo 0 €/mese, stessa stack SQL Server senza migrare il database. Il prezzo sono i cold start (app scaricata dopo ~20 minuti di inattività, SQL in pausa dopo 15 minuti), i limiti mensili gratuiti (60 minuti CPU/giorno su F1, 100.000 vCore-secondi/mese su SQL) e niente dominio personalizzato su F1. Deploy eseguito: SQL in France Central, App Service in Italy North (in France Central la quota F1 era 0; le due risorse possono stare in regioni diverse). La sottoscrizione Azure free è stata portata a Pay-As-You-Go perché il credito di 30 giorni scade; F1 e il free tier SQL restano sempre gratuiti e il database SQL gratuito è configurato con **Overage billing: Disabled**, così al limite mensile va in pausa fino al mese successivo invece di addebitare. Piano: monitorare il consumo reale (2–3 sessioni brevi al giorno sono sicure; a ogni risveglio si paga una coda di auto-pause di ~15 minuti) prima di decidere se passare a un piano superiore (SQL Basic ~5 $/mese o B1 ~13 $/mese) o restare gratis. Passi in [deploy-azure.it.md](deploy-azure.it.md).
 
 ## 1. L'idea: come dovrebbe funzionare
 
