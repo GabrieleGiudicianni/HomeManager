@@ -108,6 +108,12 @@ Avvia l'app pubblicata su `https://localhost:7261` con il database locale `SQLEX
 | POST | `/api/houses/{houseId}/chores/{choreId}/status` | Sposta una faccenda tra "da fare" e "in corso" |
 | POST | `/api/houses/{houseId}/chores/{choreId}/complete` | Segna come fatta; le faccende ripetute passano alla scadenza successiva |
 | DELETE | `/api/houses/{houseId}/chores/{choreId}` | Elimina una faccenda |
+| GET | `/api/houses/{houseId}/shopping-items` | Lista della spesa di una casa (prima i prodotti da comprare) |
+| POST | `/api/houses/{houseId}/shopping-items` | Aggiungi un prodotto (nome, quantità facoltativa) |
+| GET | `/api/houses/{houseId}/shopping-items/{itemId}` | Dettagli prodotto della lista |
+| POST | `/api/houses/{houseId}/shopping-items/{itemId}/toggle` | Cambia lo stato "comprato" |
+| DELETE | `/api/houses/{houseId}/shopping-items/{itemId}` | Elimina un prodotto dalla lista |
+| DELETE | `/api/houses/{houseId}/shopping-items/purchased` | Rimuove tutti i prodotti comprati |
 | GET | `/api/agenda/chores?days=7` | Faccende in scadenza entro N giorni in tutte le case dell'utente |
 
 ### Errori
@@ -156,6 +162,7 @@ Cosa viene verificato:
 - **Case**: la casa creata appartiene a chi la crea, ingresso con codice invito, inviti solo per l'owner, codici monouso, `404` per chi non è membro.
 - **Faccende**: creazione e validazione, modifica da parte di qualsiasi membro, priorità e stato di avanzamento, avanzamento della ricorrenza al completamento, storico completamenti, ordinamento per scadenza, eliminazione.
 - **Agenda**: filtro per finestra temporale, faccende in ritardo, isolamento tra case, `days` non valido, autenticazione richiesta.
+- **Lista della spesa**: creazione e validazione dei prodotti, cambio dello stato "comprato" e ordinamento, accesso condiviso per qualsiasi membro, svuota comprati, eliminazione, `404` per chi non è membro.
 
 ## Lingua
 
@@ -181,9 +188,11 @@ L'interfaccia è disponibile in **italiano** e **inglese**. La lingua scelta vie
 - [x] Lista faccende con filtri, ricerca e ordinamento
 - [x] Build di produzione: frontend servito dall'API, migrazioni all'avvio, guida deploy Azure
 - [x] Deploy online su Azure (App Service F1 + Azure SQL free tier, 0 €/mese)
+- [x] Lista della spesa condivisa (aggiungi con quantità facoltativa, segna come comprato, svuota comprati, elimina)
+- [x] Navigazione a sezioni della casa (Faccende / Spesa / Casa)
 - [ ] Appuntamenti e viste calendario (rimandati: i telefoni hanno già un calendario)
 - [ ] PWA e notifiche
-- [ ] Spese, lista della spesa, statistiche
+- [ ] Spese, statistiche
 
 Piano dettagliato, decisioni e tappe: [docs/roadmap.it.md](docs/roadmap.it.md).
 

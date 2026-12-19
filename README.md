@@ -108,6 +108,12 @@ Starts the published app on `https://localhost:7261` against the local `SQLEXPRE
 | POST | `/api/houses/{houseId}/chores/{choreId}/status` | Move a chore between "to do" and "in progress" |
 | POST | `/api/houses/{houseId}/chores/{choreId}/complete` | Mark a chore as done; recurring chores move to the next due date |
 | DELETE | `/api/houses/{houseId}/chores/{choreId}` | Delete a chore |
+| GET | `/api/houses/{houseId}/shopping-items` | Shopping list of a house (active items first) |
+| POST | `/api/houses/{houseId}/shopping-items` | Add a product (name, optional quantity) |
+| GET | `/api/houses/{houseId}/shopping-items/{itemId}` | Shopping item details |
+| POST | `/api/houses/{houseId}/shopping-items/{itemId}/toggle` | Toggle the purchased state |
+| DELETE | `/api/houses/{houseId}/shopping-items/{itemId}` | Delete a shopping item |
+| DELETE | `/api/houses/{houseId}/shopping-items/purchased` | Remove all purchased items |
 | GET | `/api/agenda/chores?days=7` | Chores due within N days across all houses of the current user |
 
 ### Errors
@@ -156,6 +162,7 @@ What is covered:
 - **Houses**: created house owned by the caller, joining with an invitation code, owner-only invitations, single-use codes, `404` for outsiders.
 - **Chores**: creation and validation, editing by any member, priority and workflow status, recurrence advancement on completion, completion history, ordering by due date, delete.
 - **Agenda**: window filtering, overdue chores, isolation between houses, invalid `days`, authentication required.
+- **Shopping list**: item creation and validation, purchased toggle and ordering, shared access for any member, clear purchased, delete, `404` for outsiders.
 
 ## Language
 
@@ -181,9 +188,11 @@ The interface is available in **Italian** and **English**. The selected language
 - [x] Chore list with filters, search and sorting
 - [x] Production build: frontend served by the API, migrations at startup, Azure deployment guide
 - [x] Online deployment on Azure (App Service F1 + Azure SQL free tier, 0 €/month)
+- [x] Shared shopping list (add with optional quantity, mark as purchased, clear purchased, delete)
+- [x] House sections navigation (Chores / Shopping / House)
 - [ ] Appointments and calendar views (postponed: phones already have a calendar)
 - [ ] PWA and notifications
-- [ ] Expenses, shopping list, statistics
+- [ ] Expenses, statistics
 
 Detailed plan, decisions and milestones: [docs/roadmap.md](docs/roadmap.md).
 

@@ -5,6 +5,7 @@ import { api } from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
 import type { HouseDetails, Invitation } from '@/api/types'
 import ChoreSection from '@/components/ChoreSection.vue'
+import ShoppingList from '@/components/ShoppingList.vue'
 import { intlLocale } from '@/i18n'
 import { useRoleLabel } from '@/lib/roles'
 import { useAuthStore } from '@/stores/auth'
@@ -15,9 +16,12 @@ const { t, locale } = useI18n()
 const roleLabel = useRoleLabel()
 const auth = useAuthStore()
 
+type HouseTab = 'chores' | 'shopping' | 'house'
+
 const house = ref<HouseDetails | null>(null)
 const loading = ref(true)
 const error = ref('')
+const activeTab = ref<HouseTab>('chores')
 
 const invitation = ref<Invitation | null>(null)
 const creatingInvitation = ref(false)
@@ -115,61 +119,98 @@ watch(() => props.id, load)
         </div>
       </div>
 
-      <ChoreSection :house-id="house.id" />
+      <div class="section-tabs" role="tablist" :aria-label="t('house.sections')">
+        <button
+          type="button"
+          role="tab"
+          class="section-tab"
+          :class="{ 'section-tab--active': activeTab === 'chores' }"
+          :aria-selected="activeTab === 'chores'"
+          @click="activeTab = 'chores'"
+        >
+          {{ t('house.tabs.chores') }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="section-tab"
+          :class="{ 'section-tab--active': activeTab === 'shopping' }"
+          :aria-selected="activeTab === 'shopping'"
+          @click="activeTab = 'shopping'"
+        >
+          {{ t('house.tabs.shopping') }}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="section-tab"
+          :class="{ 'section-tab--active': activeTab === 'house' }"
+          :aria-selected="activeTab === 'house'"
+          @click="activeTab = 'house'"
+        >
+          {{ t('house.tabs.house') }}
+        </button>
+      </div>
 
-      <section class="card">
-        <h2>{{ t('house.members') }}</h2>
-        <ul class="member-list">
-          <li v-for="member in house.members" :key="member.userId" class="member">
-            <div>
-              <strong>{{ member.displayName }}</strong>
-              <span class="hint">
-                · {{ t('house.memberSince', { date: joinedLabel(member.joinedAt) }) }}
+      <ChoreSection v-if="activeTab === 'chores'" :house-id="house.id" />
+
+      <ShoppingList v-else-if="activeTab === 'shopping'" :house-id="house.id" />
+
+      <template v-else>
+        <section class="card">
+          <h2>{{ t('house.members') }}</h2>
+          <ul class="member-list">
+            <li v-for="member in house.members" :key="member.userId" class="member">
+              <div>
+                <strong>{{ member.displayName }}</strong>
+                <span class="hint">
+                  · {{ t('house.memberSince', { date: joinedLabel(member.joinedAt) }) }}
+                </span>
+              </div>
+              <span class="badge" :class="{ 'badge--member': member.role === 'Member' }">
+                {{ roleLabel(member.role) }}
               </span>
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="isOwner" class="card invite-card">
+          <h2>{{ t('house.invite.title') }}</h2>
+
+          <template v-if="invitation">
+            <p class="muted">{{ t('house.invite.share') }}</p>
+            <div class="invite-code">
+              <span class="code">{{ invitation.code }}</span>
+              <button type="button" class="btn btn--ghost" @click="copyCode">
+                {{ copied ? t('house.invite.copied') : t('house.invite.copy') }}
+              </button>
             </div>
-            <span class="badge" :class="{ 'badge--member': member.role === 'Member' }">
-              {{ roleLabel(member.role) }}
-            </span>
-          </li>
-        </ul>
-      </section>
-
-      <section v-if="isOwner" class="card invite-card">
-        <h2>{{ t('house.invite.title') }}</h2>
-
-        <template v-if="invitation">
-          <p class="muted">{{ t('house.invite.share') }}</p>
-          <div class="invite-code">
-            <span class="code">{{ invitation.code }}</span>
-            <button type="button" class="btn btn--ghost" @click="copyCode">
-              {{ copied ? t('house.invite.copied') : t('house.invite.copy') }}
+            <p class="hint">{{ t('house.invite.expires', { date: expiresLabel }) }}</p>
+            <button
+              type="button"
+              class="btn btn--ghost"
+              :disabled="creatingInvitation"
+              @click="createInvitation"
+            >
+              {{ t('house.invite.generateAnother') }}
             </button>
-          </div>
-          <p class="hint">{{ t('house.invite.expires', { date: expiresLabel }) }}</p>
-          <button
-            type="button"
-            class="btn btn--ghost"
-            :disabled="creatingInvitation"
-            @click="createInvitation"
-          >
-            {{ t('house.invite.generateAnother') }}
-          </button>
-        </template>
+          </template>
 
-        <template v-else>
-          <p class="muted">{{ t('house.invite.description') }}</p>
-          <button
-            type="button"
-            class="btn btn--primary"
-            :disabled="creatingInvitation"
-            @click="createInvitation"
-          >
-            {{ creatingInvitation ? t('house.invite.generating') : t('house.invite.generate') }}
-          </button>
-        </template>
+          <template v-else>
+            <p class="muted">{{ t('house.invite.description') }}</p>
+            <button
+              type="button"
+              class="btn btn--primary"
+              :disabled="creatingInvitation"
+              @click="createInvitation"
+            >
+              {{ creatingInvitation ? t('house.invite.generating') : t('house.invite.generate') }}
+            </button>
+          </template>
 
-        <p v-if="invitationError" class="alert alert--error">{{ invitationError }}</p>
-      </section>
+          <p v-if="invitationError" class="alert alert--error">{{ invitationError }}</p>
+        </section>
+      </template>
     </template>
   </section>
 </template>

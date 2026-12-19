@@ -410,6 +410,42 @@ a:hover {
   color: #3730a3;
 }
 
+.section-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: #f3f4f6;
+  overflow-x: auto;
+}
+
+.section-tab {
+  flex: 1 1 0;
+  min-width: max-content;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.section-tab:hover {
+  color: var(--color-text);
+}
+
+.section-tab--active {
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow);
+}
+
 .card-head {
   display: flex;
   align-items: center;
@@ -552,6 +588,70 @@ a:hover {
   flex-wrap: wrap;
   gap: 6px;
   justify-content: flex-end;
+}
+
+.shopping-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.shopping-add input {
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  min-width: 0;
+}
+
+.shopping-add input:focus {
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
+  border-color: var(--color-primary);
+}
+
+.shopping-add__name {
+  flex: 1 1 200px;
+}
+
+.shopping-add__quantity {
+  flex: 0 1 120px;
+}
+
+.shopping-add__button {
+  flex: 0 0 auto;
+}
+
+.shopping-message {
+  margin-top: 12px;
+}
+
+.shopping-item {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.shopping-purchased {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.shopping-purchased__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.shopping-purchased__head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--color-muted);
 }
 
 .empty-state {

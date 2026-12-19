@@ -57,3 +57,11 @@ export interface AgendaItem {
   houseName: string
   chore: Chore
 }
+
+export interface ShoppingItem {
+  id: string
+  name: string
+  quantity: string | null
+  isPurchased: boolean
+  createdAt: string
+}

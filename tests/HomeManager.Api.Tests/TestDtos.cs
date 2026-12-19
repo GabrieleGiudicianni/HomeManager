@@ -30,6 +30,13 @@ public sealed record ChoreDto(
 
 public sealed record AgendaItemDto(Guid HouseId, string HouseName, ChoreDto Chore);
 
+public sealed record ShoppingItemDto(
+    Guid Id,
+    string Name,
+    string? Quantity,
+    bool IsPurchased,
+    DateTimeOffset CreatedAt);
+
 public sealed record ApiErrorDto(string Code, string Message);
 
 public sealed record ApiValidationErrorDto(string Code, string Message, IReadOnlyList<ApiErrorDto> Errors);

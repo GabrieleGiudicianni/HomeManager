@@ -26,6 +26,8 @@ public sealed class HomeManagerDbContext : IdentityDbContext<ApplicationUser, Id
 
     public DbSet<ChoreCompletion> ChoreCompletions => Set<ChoreCompletion>();
 
+    public DbSet<ShoppingItem> ShoppingItems => Set<ShoppingItem>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -61,6 +63,11 @@ public sealed class HomeManagerDbContext : IdentityDbContext<ApplicationUser, Id
             house.HasMany(h => h.Chores)
                 .WithOne(c => c.House)
                 .HasForeignKey(c => c.HouseId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            house.HasMany(h => h.ShoppingItems)
+                .WithOne(i => i.House)
+                .HasForeignKey(i => i.HouseId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -143,6 +150,23 @@ public sealed class HomeManagerDbContext : IdentityDbContext<ApplicationUser, Id
             completion.HasOne<ApplicationUser>()
                 .WithMany()
                 .HasForeignKey(cc => cc.CompletedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<ShoppingItem>(item =>
+        {
+            item.Property(i => i.Name)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            item.Property(i => i.Quantity)
+                .HasMaxLength(50);
+
+            item.HasIndex(i => new { i.HouseId, i.IsPurchased });
+
+            item.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(i => i.CreatedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

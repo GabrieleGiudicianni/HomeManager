@@ -165,6 +165,47 @@ public abstract class ApiTestBase : IDisposable
         return await ReadAsync<List<ChoreDto>>(response);
     }
 
+    protected static async Task<ShoppingItemDto> CreateShoppingItemAsync(
+        HttpClient client,
+        Guid houseId,
+        string name,
+        string? quantity = null)
+    {
+        var response = await client.PostAsJsonAsync(
+            $"/api/houses/{houseId}/shopping-items",
+            new { name, quantity },
+            JsonOptions);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        return await ReadAsync<ShoppingItemDto>(response);
+    }
+
+    protected static async Task<ShoppingItemDto> ToggleShoppingItemAsync(
+        HttpClient client,
+        Guid houseId,
+        Guid itemId)
+    {
+        var response = await client.PostAsync(
+            $"/api/houses/{houseId}/shopping-items/{itemId}/toggle",
+            null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        return await ReadAsync<ShoppingItemDto>(response);
+    }
+
+    protected static async Task<List<ShoppingItemDto>> ListShoppingItemsAsync(
+        HttpClient client,
+        Guid houseId)
+    {
+        var response = await client.GetAsync($"/api/houses/{houseId}/shopping-items");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        return await ReadAsync<List<ShoppingItemDto>>(response);
+    }
+
     protected static async Task<T> ReadAsync<T>(HttpResponseMessage response)
     {
         var content = await response.Content.ReadAsStringAsync();
