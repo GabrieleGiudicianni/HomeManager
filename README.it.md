@@ -190,7 +190,8 @@ L'interfaccia è disponibile in **italiano** e **inglese**. La lingua scelta vie
 - [x] Lista della spesa condivisa (aggiungi con quantità facoltativa, segna come comprato, svuota comprati, elimina)
 - [x] Navigazione a sezioni della casa (Faccende / Spesa / Casa)
 - [ ] Appuntamenti e viste calendario (rimandati: i telefoni hanno già un calendario)
-- [ ] PWA e notifiche
+- [x] PWA installabile (manifest, icone, shell in cache che copre il cold start)
+- [ ] Notifiche
 - [ ] Spese, statistiche
 
 Piano dettagliato, decisioni e tappe: [docs/roadmap.it.md](docs/roadmap.it.md).

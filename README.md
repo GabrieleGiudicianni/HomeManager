@@ -190,7 +190,8 @@ The interface is available in **Italian** and **English**. The selected language
 - [x] Shared shopping list (add with optional quantity, mark as purchased, clear purchased, delete)
 - [x] House sections navigation (Chores / Shopping / House)
 - [ ] Appointments and calendar views (postponed: phones already have a calendar)
-- [ ] PWA and notifications
+- [x] Installable PWA (manifest, icons, cached app shell that covers the cold start)
+- [ ] Notifications
 - [ ] Expenses, statistics
 
 Detailed plan, decisions and milestones: [docs/roadmap.md](docs/roadmap.md).

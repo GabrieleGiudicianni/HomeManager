@@ -79,7 +79,7 @@ On the first start the API creates the SQLite file if needed, applies pending EF
 - Open the URL from **Overview → Default domain**: the login page appears over HTTPS. The first request can take 20–30 seconds (F1 cold start).
 - `GET /api/health` returns `{"status":"ok", ...}`.
 - Register the two real accounts, create the house or join it with the invitation code.
-- Sign in from both the PC and the smartphone (on iPhone, open the URL in **Safari** → Share → **Add to Home Screen**).
+- Sign in from both the PC and the smartphone. On iPhone open the URL in **Safari** → Share → **Add to Home Screen**: the PWA is installed with its own icon and opens standalone. After the first visit the service worker caches the app shell, so later cold starts show the app and a startup notice instead of a blank page while the API wakes up.
 
 ## 5. Free tier behavior, costs, monitoring and backups
 
@@ -108,7 +108,7 @@ On the first start the API creates the SQLite file if needed, applies pending EF
    .\scripts\publish.ps1
    ```
 4. Deploy `artifacts/homemanager.zip` again with **Quick Deploy** (or `az webapp deploy`). App Service restarts the app; there is a short downtime while it restarts, acceptable for a household app. The SQLite database in `/home/data` and the App Service settings stay untouched.
-5. Verify `/api/health`, sign in and test the change. If the browser still shows the previous frontend, force a refresh (`Ctrl+F5`).
+5. Verify `/api/health`, sign in and test the change. If the browser still shows the previous frontend, force a refresh (`Ctrl+F5`). The installed PWA keeps the previous cached shell until every tab/app instance is closed: close it from the app switcher and reopen it to load the new version.
 6. To roll back, publish from the previous commit and deploy that zip. Write migrations so they stay compatible with the previous version during the same deploy (avoid dropping columns still used by the old code).
 
 Secrets stay in Azure Environment variables and are never committed.
@@ -134,3 +134,5 @@ The app was first deployed with Azure SQL free tier and later moved to SQLite be
 - **`/ZipDeployUI` returns 404**: on Linux App Service use **Deployments → Quick Deploy** in Kudu or `az webapp deploy`.
 - **Site not found / DNS error**: copy the URL from **Overview → Default domain** instead of typing it; the unique hostname contains a hash.
 - **Subscription disabled after 30 days**: the Azure free account credit expired; upgrade to Pay-As-You-Go (Basic support plan) to re-enable the resources and keep the always-free tier.
+- **First visit after installing the PWA is still slow**: the service worker only takes control after the first successful visit; from the second visit the cached shell covers the cold start.
+- **The PWA still shows the old version after a deployment**: the service worker keeps the previous shell until all tabs/app instances are closed. Close and reopen the app (or force refresh on PC); on the next launch the new worker activates and loads the new version.

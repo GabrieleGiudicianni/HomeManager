@@ -117,6 +117,25 @@ a:hover {
   font-size: 0.9rem;
 }
 
+.boot-screen {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 420px;
+  margin: 48px auto;
+  padding: 18px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+  color: var(--color-text);
+  font-size: 0.95rem;
+}
+
+.boot-screen strong {
+  display: block;
+}
+
 .startup-notice strong {
   display: block;
 }

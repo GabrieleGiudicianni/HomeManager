@@ -154,7 +154,21 @@ var servesSpa = spaIndexPath is not null && File.Exists(spaIndexPath);
 if (servesSpa)
 {
     app.UseDefaultFiles();
-    app.UseStaticFiles();
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        OnPrepareResponse = context =>
+        {
+            var fileName = context.File.Name;
+            if (fileName.Equals("sw.js", StringComparison.OrdinalIgnoreCase)
+                || fileName.Equals("manifest.webmanifest", StringComparison.OrdinalIgnoreCase)
+                || fileName.Equals("index.html", StringComparison.OrdinalIgnoreCase))
+            {
+                // The service worker, manifest and shell must be revalidated so
+                // deployments and app updates are picked up promptly.
+                context.Context.Response.Headers.CacheControl = "no-cache";
+            }
+        },
+    });
 }
 
 app.UseAuthentication();

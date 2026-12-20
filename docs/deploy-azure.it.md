@@ -79,7 +79,7 @@ Al primo avvio l'API crea il file SQLite se necessario, applica le migrazioni EF
 - Apri l'URL da **Overview → Default domain**: appare la pagina di login su HTTPS. La prima richiesta può richiedere 20–30 secondi (cold start F1).
 - `GET /api/health` risponde `{"status":"ok", ...}`.
 - Registra i due account reali, crea la casa o entra con il codice invito.
-- Verifica il login da PC e smartphone (su iPhone apri l'URL in **Safari** → Condividi → **Aggiungi alla schermata Home**).
+- Verifica il login da PC e smartphone. Su iPhone apri l'URL in **Safari** → Condividi → **Aggiungi alla schermata Home**: la PWA viene installata con la propria icona e si apre in modalità standalone. Dopo la prima visita il service worker mette in cache la shell dell'app, così i cold start successivi mostrano l'app e l'avviso di avvio invece di una pagina bianca mentre l'API si risveglia.
 
 ## 5. Comportamento del free tier, costi, monitoraggio e backup
 
@@ -108,7 +108,7 @@ Al primo avvio l'API crea il file SQLite se necessario, applica le migrazioni EF
    .\scripts\publish.ps1
    ```
 4. Ricarica `artifacts/homemanager.zip` con **Quick Deploy** (o `az webapp deploy`). App Service riavvia l'app; c'è un breve downtime durante il riavvio, accettabile per un'app di famiglia. Il database SQLite in `/home/data` e le impostazioni dell'App Service restano invariati.
-5. Verifica `/api/health`, fai login e prova la modifica. Se il browser mostra ancora il frontend precedente, forza il refresh (`Ctrl+F5`).
+5. Verifica `/api/health`, fai login e prova la modifica. Se il browser mostra ancora il frontend precedente, forza il refresh (`Ctrl+F5`). La PWA installata mantiene la shell precedente in cache finché non vengono chiuse tutte le schede/istanze dell'app: chiudila dal selettore app e riaprila per caricare la nuova versione.
 6. Per tornare indietro, pubblica dal commit precedente e ricarica quello zip. Scrivi le migrazioni in modo compatibile con la versione precedente nello stesso deploy (evita di cancellare colonne ancora usate dal vecchio codice).
 
 I segreti restano nelle Environment variables di Azure e non vengono mai committati.
@@ -134,3 +134,5 @@ L'app è stata inizialmente pubblicata con Azure SQL free tier e poi spostata su
 - **`/ZipDeployUI` restituisce 404**: su App Service Linux usa **Deployments → Quick Deploy** in Kudu oppure `az webapp deploy`.
 - **Sito non trovato / errore DNS**: copia l'URL da **Overview → Default domain** invece di digitarlo; l'hostname univoco contiene un hash.
 - **Sottoscrizione disabilitata dopo 30 giorni**: il credito dell'account Azure free è scaduto; passa a Pay-As-You-Go (piano di supporto Basic) per riattivare le risorse e mantenere il tier sempre gratuito.
+- **La prima visita dopo l'installazione della PWA è ancora lenta**: il service worker prende il controllo solo dopo la prima visita riuscita; dalla seconda visita la shell in cache copre il cold start.
+- **La PWA mostra ancora la versione precedente dopo un deploy**: il service worker mantiene la shell vecchia finché non vengono chiuse tutte le schede/istanze dell'app. Chiudi e riapri l'app (oppure forza il refresh su PC); al successivo avvio il nuovo worker si attiva e carica la nuova versione.

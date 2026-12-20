@@ -28,7 +28,12 @@ async function handleLogout(): Promise<void> {
     </header>
 
     <main class="app-main">
-      <div v-if="isSlowRequest" class="startup-notice" role="status" aria-live="polite">
+      <div
+        v-if="isSlowRequest && auth.initialized"
+        class="startup-notice"
+        role="status"
+        aria-live="polite"
+      >
         <span class="startup-notice__spinner" aria-hidden="true"></span>
         <div>
           <strong>{{ t('app.slowRequest.title') }}</strong>
@@ -36,7 +41,17 @@ async function handleLogout(): Promise<void> {
         </div>
       </div>
 
-      <RouterView />
+      <div v-if="!auth.initialized" class="boot-screen" role="status" aria-live="polite">
+        <span class="startup-notice__spinner" aria-hidden="true"></span>
+        <div>
+          <strong>{{ t('app.starting.title') }}</strong>
+          <span v-if="isSlowRequest" class="startup-notice__hint">
+            {{ t('app.starting.hint') }}
+          </span>
+        </div>
+      </div>
+
+      <RouterView v-else />
     </main>
   </div>
 </template>
