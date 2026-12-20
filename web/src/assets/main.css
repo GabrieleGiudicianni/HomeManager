@@ -36,6 +36,7 @@ h1,
 h2 {
   margin: 0 0 6px;
   line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 h1 {
@@ -273,6 +274,7 @@ a:hover {
   width: auto;
   padding: 6px 12px;
   font-size: 0.85rem;
+  white-space: nowrap;
 }
 
 .form {
@@ -346,6 +348,15 @@ a:hover {
   margin-bottom: 18px;
 }
 
+.page-head > div:first-child {
+  min-width: 0;
+}
+
+.page-head .lang-switch {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
 .breadcrumb {
   margin-bottom: 16px;
   font-size: 0.9rem;
@@ -354,7 +365,7 @@ a:hover {
 .houses-grid {
   display: grid;
   gap: 14px;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
 }
 
 .house-card {
@@ -382,6 +393,7 @@ a:hover {
   border-radius: 999px;
   background: #eef2ff;
   color: #3730a3;
+  white-space: nowrap;
 }
 
 .badge--member {
@@ -511,6 +523,7 @@ a:hover {
 
 .card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -629,6 +642,10 @@ a:hover {
   flex-wrap: wrap;
 }
 
+.chore-title-row strong {
+  overflow-wrap: anywhere;
+}
+
 .chore-meta {
   margin: 2px 0 0;
   font-size: 0.85rem;
@@ -639,6 +656,7 @@ a:hover {
   margin: 6px 0 0;
   font-size: 0.9rem;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .chore-delete {
@@ -698,6 +716,11 @@ a:hover {
   gap: 6px;
 }
 
+.shopping-item strong,
+.shopping-item .hint {
+  overflow-wrap: anywhere;
+}
+
 .shopping-purchased {
   margin-top: 20px;
   padding-top: 16px;
@@ -706,6 +729,7 @@ a:hover {
 
 .shopping-purchased__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -724,7 +748,7 @@ a:hover {
 .grid-2 {
   display: grid;
   gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   margin-top: 24px;
 }
 
@@ -745,6 +769,15 @@ a:hover {
   padding: 10px 12px;
   border: 1px solid var(--color-border);
   border-radius: 10px;
+}
+
+.member > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.member .badge {
+  flex: 0 0 auto;
 }
 
 .invite-card {
@@ -769,7 +802,45 @@ a:hover {
   border-radius: 10px;
 }
 
+@media (max-width: 640px) {
+  .chore {
+    flex-wrap: wrap;
+  }
+
+  .chore-actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    padding-left: 46px;
+  }
+
+  .chore-toolbar .tabs {
+    width: 100%;
+  }
+
+  .chore-toolbar__controls {
+    width: 100%;
+  }
+
+  .chore-search {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  .chore-sort {
+    flex: 0 0 auto;
+  }
+}
+
 @media (max-width: 480px) {
+  .chore-toolbar .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chore-toolbar .tab {
+    justify-content: center;
+  }
+
   .app-header {
     padding: 12px 14px;
   }
