@@ -5,6 +5,10 @@ export default {
   },
   app: {
     logout: 'Esci',
+    slowRequest: {
+      title: "L'app sta rispondendo lentamente…",
+      hint: 'Se era inattiva, il primo avvio può richiedere 20–30 secondi.',
+    },
   },
   language: {
     switch: 'Lingua',

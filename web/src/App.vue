@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { isSlowRequest } from '@/lib/requestStatus'
 import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
@@ -27,6 +28,14 @@ async function handleLogout(): Promise<void> {
     </header>
 
     <main class="app-main">
+      <div v-if="isSlowRequest" class="startup-notice" role="status" aria-live="polite">
+        <span class="startup-notice__spinner" aria-hidden="true"></span>
+        <div>
+          <strong>{{ t('app.slowRequest.title') }}</strong>
+          <span class="startup-notice__hint">{{ t('app.slowRequest.hint') }}</span>
+        </div>
+      </div>
+
       <RouterView />
     </main>
   </div>

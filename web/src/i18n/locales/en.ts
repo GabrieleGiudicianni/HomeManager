@@ -5,6 +5,10 @@ export default {
   },
   app: {
     logout: 'Log out',
+    slowRequest: {
+      title: 'The app is taking longer to respond…',
+      hint: 'If it was idle, the first start can take 20–30 seconds.',
+    },
   },
   language: {
     switch: 'Language',
