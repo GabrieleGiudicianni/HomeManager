@@ -8,7 +8,7 @@ Personal web app to organize home life as a couple: chores, appointments, deadli
 
 - **Frontend:** Vue 3 + TypeScript + Vite + Pinia + Vue Router + Axios + vue-i18n
 - **Backend:** ASP.NET Core Web API (.NET 10) + Entity Framework Core
-- **Database:** SQL Server
+- **Database:** SQLite (file stored in App Service persistent storage in production)
 
 ## Structure
 
@@ -27,7 +27,6 @@ HomeManager.slnx
 
 - .NET SDK 10
 - Node.js 22.18+ or 24.12+
-- SQL Server (LocalDB, Express, or an existing instance)
 
 ## Running in development
 
@@ -56,13 +55,13 @@ npm run dev --prefix web
 
 **Database**
 
-The local development connection string points to the `SQLEXPRESS` instance and lives in `src/HomeManager.Api/appsettings.Development.json`:
+The app uses SQLite, so no database server is needed. The local development connection string lives in `src/HomeManager.Api/appsettings.Development.json`:
 
 ```
-Server=localhost\SQLEXPRESS;Database=HomeManager;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True
+Data Source=App_Data/homemanager.dev.db
 ```
 
-`appsettings.json` contains no connection string: in production it must be provided through the `ConnectionStrings__Default` environment variable.
+The database file is created automatically under `src/HomeManager.Api/App_Data/` (ignored by git) and EF Core migrations are applied on startup. `appsettings.json` contains no connection string: in production it must be provided through the `ConnectionStrings__Default` environment variable (on Azure: `Data Source=/home/data/homemanager.db`).
 
 ## Publishing and production
 
@@ -82,9 +81,9 @@ During publish the API project runs `npm ci` (if `web/node_modules` is missing) 
 .\scripts\run-production.ps1
 ```
 
-Starts the published app on `https://localhost:7261` against the local `SQLEXPRESS` database. Pending EF Core migrations are applied automatically on startup when `Database:ApplyMigrationsOnStartup` is `true` (the default in Production). Production cookies require HTTPS.
+Starts the published app on `https://localhost:7261` with a local SQLite database in `artifacts/data/homemanager.production.db` (override with `-ConnectionString`). Pending EF Core migrations are applied automatically on startup when `Database:ApplyMigrationsOnStartup` is `true` (the default in Production). Production cookies require HTTPS.
 
-**Azure deployment:** the app is online on Azure (App Service F1 + Azure SQL free tier, 0 €/month). The step-by-step guide — including the free-account upgrade, real deployment notes and the update workflow — is in [docs/deploy-azure.md](docs/deploy-azure.md).
+**Azure deployment:** the app is online on Azure (App Service F1 with a SQLite database file on persistent storage, 0 €/month, no database quota or auto-pause). The step-by-step guide — including the free-account upgrade, real deployment notes, backups and the update workflow — is in [docs/deploy-azure.md](docs/deploy-azure.md).
 
 **Updating the online app:** apply the change locally, run tests and build, create the package with `.\scripts\publish.ps1`, then upload the new `artifacts/homemanager.zip` from Kudu **Deployments → Quick Deploy** (or with `az webapp deploy`). Pending EF Core migrations are applied automatically at the next production startup; secrets and the database stay untouched. Full steps in the deployment guide, section 7.
 
@@ -145,12 +144,12 @@ The web client translates the codes; unknown codes fall back to `message`. Model
    - **API**: right-click the `HomeManager.Api` project → *Run* (uses the `https` profile, port 7261).
    - **Web**: open `web/package.json` and use the arrow next to the `dev` script (port 5173).
    - To start both together: create a **Compound** run configuration including both.
-5. Database: *Database* tool window → `+` → *Data Source* → **SQL Server** → Host `localhost`, Instance `SQLEXPRESS`, Windows authentication, database `HomeManager`.
+5. Database: *Database* tool window → `+` → *Data Source* → **SQLite** → file `src\HomeManager.Api\App_Data\homemanager.dev.db`.
 6. EF Core migrations: *Tools → EF Core* or from the terminal with `dotnet tool run dotnet-ef ...`.
 
 ## Tests
 
-Integration tests run the real API in memory, backed by a private SQLite database, so they never touch the development SQL Server database.
+Integration tests run the real API in memory, backed by a private SQLite database, so they never touch the local development database file.
 
 ```bash
 dotnet test HomeManager.slnx
@@ -176,7 +175,7 @@ The interface is available in **Italian** and **English**. The selected language
 ## Project status
 
 - [x] Solution, API and frontend scaffolding
-- [x] EF Core + DbContext connected to SQL Server
+- [x] EF Core + DbContext connected to SQLite
 - [x] Authentication and house management (API)
 - [x] Frontend screens (login, dashboard, house)
 - [x] Chores
@@ -187,7 +186,7 @@ The interface is available in **Italian** and **English**. The selected language
 - [x] Editing chores, priorities and states
 - [x] Chore list with filters, search and sorting
 - [x] Production build: frontend served by the API, migrations at startup, Azure deployment guide
-- [x] Online deployment on Azure (App Service F1 + Azure SQL free tier, 0 €/month)
+- [x] Online deployment on Azure (App Service F1 + SQLite on persistent storage, 0 €/month)
 - [x] Shared shopping list (add with optional quantity, mark as purchased, clear purchased, delete)
 - [x] House sections navigation (Chores / Shopping / House)
 - [ ] Appointments and calendar views (postponed: phones already have a calendar)

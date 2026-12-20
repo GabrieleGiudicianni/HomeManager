@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$ConnectionString = 'Server=localhost\SQLEXPRESS;Database=HomeManager;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True',
+    [string]$ConnectionString = '',
     [string]$Urls = 'https://localhost:7261',
     [switch]$SkipPublish
 )
@@ -12,6 +12,12 @@ $publishPath = Join-Path $repositoryRoot 'artifacts\publish'
 
 if (-not $SkipPublish) {
     & (Join-Path $PSScriptRoot 'publish.ps1') -OutputPath $publishPath
+}
+
+if ([string]::IsNullOrWhiteSpace($ConnectionString)) {
+    $dataPath = Join-Path $repositoryRoot 'artifacts\data'
+    New-Item -ItemType Directory -Path $dataPath -Force | Out-Null
+    $ConnectionString = "Data Source=$(Join-Path $dataPath 'homemanager.production.db')"
 }
 
 $env:ASPNETCORE_ENVIRONMENT = 'Production'

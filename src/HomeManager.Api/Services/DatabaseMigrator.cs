@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging;
 namespace HomeManager.Api.Services;
 
 /// <summary>
-/// Applies pending EF Core migrations with retries, so a cold Azure SQL
-/// database has time to wake up before the application starts serving requests.
+/// Applies pending EF Core migrations at startup, retrying a few times in case
+/// the database file is temporarily unavailable.
 /// </summary>
 public static class DatabaseMigrator
 {

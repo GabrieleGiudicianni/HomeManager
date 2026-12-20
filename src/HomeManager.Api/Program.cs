@@ -4,6 +4,7 @@ using HomeManager.Infrastructure.Identity;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
 
@@ -26,18 +27,30 @@ var connectionString = builder.Configuration.GetConnectionString("Default");
 
 if (!string.IsNullOrWhiteSpace(connectionString))
 {
-    builder.Services.AddDbContext<HomeManagerDbContext>(options =>
-        options.UseSqlServer(connectionString, sqlServer =>
+    // SQLite keeps the database in a single file. Resolve relative paths from
+    // the content root and create the parent folder (for example /home/data on
+    // Azure App Service) before opening the database.
+    var sqlite = new SqliteConnectionStringBuilder(connectionString);
+
+    if (!string.IsNullOrWhiteSpace(sqlite.DataSource)
+        && !string.Equals(sqlite.DataSource, ":memory:", StringComparison.OrdinalIgnoreCase))
+    {
+        var databasePath = Path.IsPathRooted(sqlite.DataSource)
+            ? sqlite.DataSource
+            : Path.Combine(builder.Environment.ContentRootPath, sqlite.DataSource);
+        var databaseDirectory = Path.GetDirectoryName(databasePath);
+
+        if (!string.IsNullOrEmpty(databaseDirectory))
         {
-            // Azure SQL free tier pauses after 15 minutes of inactivity, so the
-            // first request can fail while the database wakes up. Retry transient
-            // errors instead of returning a 500.
-            sqlServer.EnableRetryOnFailure(
-                maxRetryCount: 5,
-                maxRetryDelay: TimeSpan.FromSeconds(30),
-                errorNumbersToAdd: null);
-            sqlServer.CommandTimeout(60);
-        }));
+            Directory.CreateDirectory(databaseDirectory);
+        }
+
+        sqlite.DataSource = databasePath;
+    }
+
+    var resolvedConnectionString = sqlite.ConnectionString;
+    builder.Services.AddDbContext<HomeManagerDbContext>(options =>
+        options.UseSqlite(resolvedConnectionString));
 }
 else if (!builder.Environment.IsEnvironment("Testing"))
 {
