@@ -5,6 +5,7 @@ import { api } from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
 import type { HouseDetails } from '@/api/types'
 import ChoreSection from '@/components/ChoreSection.vue'
+import FinanceSection from '@/components/FinanceSection.vue'
 import ShoppingList from '@/components/ShoppingList.vue'
 import UpcomingChores from '@/components/UpcomingChores.vue'
 import { intlLocale } from '@/i18n'
@@ -13,7 +14,7 @@ const props = defineProps<{ id: string }>()
 
 const { t, locale } = useI18n()
 
-type HouseTab = 'upcoming' | 'chores' | 'shopping'
+type HouseTab = 'upcoming' | 'chores' | 'shopping' | 'finance'
 
 const house = ref<HouseDetails | null>(null)
 const loading = ref(true)
@@ -95,13 +96,25 @@ watch(() => props.id, load)
         >
           {{ t('house.tabs.shopping') }}
         </button>
+        <button
+          type="button"
+          role="tab"
+          class="section-tab"
+          :class="{ 'section-tab--active': activeTab === 'finance' }"
+          :aria-selected="activeTab === 'finance'"
+          @click="activeTab = 'finance'"
+        >
+          {{ t('house.tabs.finance') }}
+        </button>
       </div>
 
       <UpcomingChores v-if="activeTab === 'upcoming'" :house-id="house.id" />
 
       <ChoreSection v-else-if="activeTab === 'chores'" :house-id="house.id" />
 
-      <ShoppingList v-else :house-id="house.id" />
+      <ShoppingList v-else-if="activeTab === 'shopping'" :house-id="house.id" />
+
+      <FinanceSection v-else :house-id="house.id" />
     </template>
   </section>
 </template>

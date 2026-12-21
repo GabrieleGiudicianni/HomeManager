@@ -65,3 +65,16 @@ export interface ShoppingItem {
   isPurchased: boolean
   createdAt: string
 }
+
+export type FinanceEntryType = 'Expense' | 'Income'
+
+export interface FinanceEntry {
+  id: string
+  type: FinanceEntryType
+  amount: number
+  description: string
+  category: string
+  date: string
+  createdAt: string
+  createdByName: string
+}

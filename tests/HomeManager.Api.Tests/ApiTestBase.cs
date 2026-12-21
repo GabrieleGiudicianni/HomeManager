@@ -206,6 +206,36 @@ public abstract class ApiTestBase : IDisposable
         return await ReadAsync<List<ShoppingItemDto>>(response);
     }
 
+    protected static async Task<FinanceEntryDto> CreateFinanceEntryAsync(
+        HttpClient client,
+        Guid houseId,
+        string type,
+        decimal amount,
+        string description,
+        DateOnly date,
+        string category = "other")
+    {
+        var response = await client.PostAsJsonAsync(
+            $"/api/houses/{houseId}/finance-entries",
+            new { type, amount, description, category, date },
+            JsonOptions);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        return await ReadAsync<FinanceEntryDto>(response);
+    }
+
+    protected static async Task<List<FinanceEntryDto>> ListFinanceEntriesAsync(
+        HttpClient client,
+        Guid houseId)
+    {
+        var response = await client.GetAsync($"/api/houses/{houseId}/finance-entries");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        return await ReadAsync<List<FinanceEntryDto>>(response);
+    }
+
     protected static async Task<T> ReadAsync<T>(HttpResponseMessage response)
     {
         var content = await response.Content.ReadAsStringAsync();

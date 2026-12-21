@@ -95,6 +95,52 @@ namespace HomeManager.Infrastructure.Migrations
                     b.ToTable("ChoreCompletions");
                 });
 
+            modelBuilder.Entity("HomeManager.Domain.Entities.FinanceEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("HouseId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("HouseId", "Date");
+
+                    b.ToTable("FinanceEntries");
+                });
+
             modelBuilder.Entity("HomeManager.Domain.Entities.House", b =>
                 {
                     b.Property<Guid>("Id")
@@ -451,6 +497,23 @@ namespace HomeManager.Infrastructure.Migrations
                     b.Navigation("Chore");
                 });
 
+            modelBuilder.Entity("HomeManager.Domain.Entities.FinanceEntry", b =>
+                {
+                    b.HasOne("HomeManager.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HomeManager.Domain.Entities.House", "House")
+                        .WithMany("FinanceEntries")
+                        .HasForeignKey("HouseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("House");
+                });
+
             modelBuilder.Entity("HomeManager.Domain.Entities.House", b =>
                 {
                     b.HasOne("HomeManager.Infrastructure.Identity.ApplicationUser", null)
@@ -575,6 +638,8 @@ namespace HomeManager.Infrastructure.Migrations
             modelBuilder.Entity("HomeManager.Domain.Entities.House", b =>
                 {
                     b.Navigation("Chores");
+
+                    b.Navigation("FinanceEntries");
 
                     b.Navigation("Invitations");
 

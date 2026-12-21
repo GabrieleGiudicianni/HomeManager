@@ -28,6 +28,8 @@ public sealed class HomeManagerDbContext : IdentityDbContext<ApplicationUser, Id
 
     public DbSet<ShoppingItem> ShoppingItems => Set<ShoppingItem>();
 
+    public DbSet<FinanceEntry> FinanceEntries => Set<FinanceEntry>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -68,6 +70,11 @@ public sealed class HomeManagerDbContext : IdentityDbContext<ApplicationUser, Id
             house.HasMany(h => h.ShoppingItems)
                 .WithOne(i => i.House)
                 .HasForeignKey(i => i.HouseId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            house.HasMany(h => h.FinanceEntries)
+                .WithOne(e => e.House)
+                .HasForeignKey(e => e.HouseId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
@@ -167,6 +174,32 @@ public sealed class HomeManagerDbContext : IdentityDbContext<ApplicationUser, Id
             item.HasOne<ApplicationUser>()
                 .WithMany()
                 .HasForeignKey(i => i.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<FinanceEntry>(entry =>
+        {
+            entry.Property(e => e.Type)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entry.Property(e => e.Amount)
+                .HasPrecision(18, 2);
+
+            entry.Property(e => e.Description)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entry.Property(e => e.Category)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            entry.HasIndex(e => new { e.HouseId, e.Date });
+
+            entry.HasOne<ApplicationUser>()
+                .WithMany()
+                .HasForeignKey(e => e.CreatedByUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

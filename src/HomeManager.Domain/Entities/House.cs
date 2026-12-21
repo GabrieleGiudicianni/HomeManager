@@ -20,4 +20,6 @@ public sealed class House
     public ICollection<Chore> Chores { get; set; } = new List<Chore>();
 
     public ICollection<ShoppingItem> ShoppingItems { get; set; } = new List<ShoppingItem>();
+
+    public ICollection<FinanceEntry> FinanceEntries { get; set; } = new List<FinanceEntry>();
 }

@@ -113,6 +113,10 @@ Avvia l'app pubblicata su `https://localhost:7261` con un database SQLite locale
 | POST | `/api/houses/{houseId}/shopping-items/{itemId}/toggle` | Cambia lo stato "comprato" |
 | DELETE | `/api/houses/{houseId}/shopping-items/{itemId}` | Elimina un prodotto dalla lista |
 | DELETE | `/api/houses/{houseId}/shopping-items/purchased` | Rimuove tutti i prodotti comprati |
+| GET | `/api/houses/{houseId}/finance-entries` | Entrate e uscite di una casa (prima le date più recenti) |
+| POST | `/api/houses/{houseId}/finance-entries` | Registra un'entrata o un'uscita (tipo, importo, descrizione, categoria, data facoltativa; di default oggi) |
+| GET | `/api/houses/{houseId}/finance-entries/{entryId}` | Dettaglio di un movimento |
+| DELETE | `/api/houses/{houseId}/finance-entries/{entryId}` | Elimina un movimento |
 | GET | `/api/agenda/chores?days=7` | Faccende in scadenza entro N giorni in tutte le case dell'utente |
 
 ### Errori
@@ -162,6 +166,7 @@ Cosa viene verificato:
 - **Faccende**: creazione e validazione, modifica da parte di qualsiasi membro, priorità e stato di avanzamento, avanzamento della ricorrenza al completamento, storico completamenti, ordinamento per scadenza, eliminazione.
 - **Agenda**: filtro per finestra temporale, faccende in ritardo, isolamento tra case, `days` non valido, autenticazione richiesta.
 - **Lista della spesa**: creazione e validazione dei prodotti, cambio dello stato "comprato" e ordinamento, accesso condiviso per qualsiasi membro, svuota comprati, eliminazione, `404` per chi non è membro.
+- **Conti di casa**: creazione dei movimenti con categoria e validazione, ordinamento per data decrescente, accesso condiviso per qualsiasi membro, eliminazione, `404` per chi non è membro.
 
 ## Lingua
 
@@ -189,10 +194,11 @@ L'interfaccia è disponibile in **italiano** e **inglese**. La lingua scelta vie
 - [x] Deploy online su Azure (App Service F1 + SQLite su storage persistente, 0 €/mese)
 - [x] Lista della spesa condivisa (aggiungi con quantità facoltativa, segna come comprato, svuota comprati, elimina)
 - [x] Navigazione a sezioni della casa (In scadenza / Faccende / Spesa), pagina dedicata di gestione case e atterraggio intelligente dopo il login
+- [x] Conti di casa: entrate e uscite con categorie (predefinite o personalizzate), filtri separati per mese, anno e categoria, nome di chi inserisce, ordinamento per data o importo e totali del mese e dell'anno che seguono il filtro per categoria
 - [ ] Appuntamenti e viste calendario (rimandati: i telefoni hanno già un calendario)
 - [x] PWA installabile (manifest, icone, shell in cache che copre il cold start)
 - [ ] Notifiche
-- [ ] Spese, statistiche
+- [ ] Statistiche
 
 Piano dettagliato, decisioni e tappe: [docs/roadmap.it.md](docs/roadmap.it.md).
 

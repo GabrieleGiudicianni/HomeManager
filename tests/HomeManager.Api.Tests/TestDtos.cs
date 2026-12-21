@@ -37,6 +37,16 @@ public sealed record ShoppingItemDto(
     bool IsPurchased,
     DateTimeOffset CreatedAt);
 
+public sealed record FinanceEntryDto(
+    Guid Id,
+    string Type,
+    decimal Amount,
+    string Description,
+    string Category,
+    DateOnly Date,
+    DateTimeOffset CreatedAt,
+    string CreatedByName);
+
 public sealed record ApiErrorDto(string Code, string Message);
 
 public sealed record ApiValidationErrorDto(string Code, string Message, IReadOnlyList<ApiErrorDto> Errors);

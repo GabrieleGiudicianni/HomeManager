@@ -113,6 +113,10 @@ Starts the published app on `https://localhost:7261` with a local SQLite databas
 | POST | `/api/houses/{houseId}/shopping-items/{itemId}/toggle` | Toggle the purchased state |
 | DELETE | `/api/houses/{houseId}/shopping-items/{itemId}` | Delete a shopping item |
 | DELETE | `/api/houses/{houseId}/shopping-items/purchased` | Remove all purchased items |
+| GET | `/api/houses/{houseId}/finance-entries` | Income and expenses of a house (newest entry date first) |
+| POST | `/api/houses/{houseId}/finance-entries` | Record an income or expense (type, amount, description, category, optional date; defaults to today) |
+| GET | `/api/houses/{houseId}/finance-entries/{entryId}` | Finance entry details |
+| DELETE | `/api/houses/{houseId}/finance-entries/{entryId}` | Delete a finance entry |
 | GET | `/api/agenda/chores?days=7` | Chores due within N days across all houses of the current user |
 
 ### Errors
@@ -162,6 +166,7 @@ What is covered:
 - **Chores**: creation and validation, editing by any member, priority and workflow status, recurrence advancement on completion, completion history, ordering by due date, delete.
 - **Agenda**: window filtering, overdue chores, isolation between houses, invalid `days`, authentication required.
 - **Shopping list**: item creation and validation, purchased toggle and ordering, shared access for any member, clear purchased, delete, `404` for outsiders.
+- **Household money**: entry creation with category and validation, date-descending ordering, shared access for any member, delete, `404` for outsiders.
 
 ## Language
 
@@ -189,10 +194,11 @@ The interface is available in **Italian** and **English**. The selected language
 - [x] Online deployment on Azure (App Service F1 + SQLite on persistent storage, 0 €/month)
 - [x] Shared shopping list (add with optional quantity, mark as purchased, clear purchased, delete)
 - [x] House sections navigation (Upcoming / Chores / Shopping), dedicated house management page and smart landing after login
+- [x] Household money: income and expenses with categories (default or custom), separate month, year and category filters, creator name, sorting by date or amount and monthly/yearly totals that follow the category filter
 - [ ] Appointments and calendar views (postponed: phones already have a calendar)
 - [x] Installable PWA (manifest, icons, cached app shell that covers the cold start)
 - [ ] Notifications
-- [ ] Expenses, statistics
+- [ ] Statistics
 
 Detailed plan, decisions and milestones: [docs/roadmap.md](docs/roadmap.md).
 

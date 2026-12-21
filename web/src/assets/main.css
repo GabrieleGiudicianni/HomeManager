@@ -767,6 +767,220 @@ a:hover {
   margin-bottom: 20px;
 }
 
+.finance-subtitle {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.finance-form {
+  gap: 12px;
+}
+
+.finance-type {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #f3f4f6;
+}
+
+.finance-type__btn {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.finance-type__btn:hover {
+  color: var(--color-text);
+}
+
+.finance-type__btn--expense {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.finance-type__btn--income {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.finance-form__actions {
+  display: flex;
+}
+
+.finance-form__submit {
+  flex: 1 1 auto;
+}
+
+.finance-message {
+  margin-top: 16px;
+}
+
+.finance-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.finance-toolbar__field {
+  flex: 1 1 90px;
+  min-width: 0;
+}
+
+.finance-toolbar__field--year {
+  flex: 1 1 70px;
+  max-width: 140px;
+}
+
+.finance-toolbar__field--category {
+  flex: 1 1 130px;
+}
+
+.finance-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.finance-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-danger);
+  border-radius: 10px;
+}
+
+.finance-entry--income {
+  border-left-color: #047857;
+}
+
+.finance-entry__body {
+  min-width: 0;
+}
+
+.finance-entry__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.finance-entry__head strong {
+  overflow-wrap: anywhere;
+}
+
+.finance-entry__author {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+
+.finance-entry__meta {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.finance-entry__side {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 10px;
+}
+
+.finance-entry__amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.finance-entry__amount--income {
+  color: #047857;
+}
+
+.finance-entry__amount--expense {
+  color: var(--color-danger);
+}
+
+.finance-summary {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.finance-summary h3 {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  color: var(--color-muted);
+}
+
+.finance-summary--year {
+  margin-top: 16px;
+}
+
+.finance-summary__grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.finance-summary__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: #fafafa;
+}
+
+.finance-summary__item--balance {
+  background: var(--color-surface);
+  border-color: color-mix(in srgb, var(--color-primary) 35%, var(--color-border));
+}
+
+.finance-summary__label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.finance-summary__value {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.finance-summary__value--income {
+  color: #047857;
+}
+
+.finance-summary__value--expense {
+  color: var(--color-danger);
+}
+
 .grid-2 {
   display: grid;
   gap: 16px;
@@ -879,6 +1093,15 @@ a:hover {
   .chore-sort {
     flex: 0 0 auto;
   }
+
+  .finance-entry {
+    flex-wrap: wrap;
+  }
+
+  .finance-entry__side {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
 }
 
 @media (max-width: 480px) {
@@ -893,6 +1116,16 @@ a:hover {
 
   .app-header {
     padding: 12px 14px;
+  }
+
+  .section-tabs {
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .section-tab {
+    padding: 8px 6px;
+    font-size: 0.8rem;
   }
 
   .app-header__name {
