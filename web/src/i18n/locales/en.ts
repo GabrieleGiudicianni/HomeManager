@@ -5,6 +5,7 @@ export default {
   },
   app: {
     logout: 'Log out',
+    houses: 'Houses',
     starting: {
       title: 'Starting the app…',
       hint: 'If it was idle, the first start can take 20–30 seconds.',
@@ -79,6 +80,13 @@ export default {
     greetingAnonymous: 'Hi 👋',
     subtitle: "Here's what needs doing and your houses.",
     houses: 'Your houses',
+    manageHouses: 'Manage houses',
+    loadError: 'Could not load your houses.',
+  },
+  houses: {
+    title: 'Your houses',
+    subtitle: 'Members, invitations and new houses.',
+    open: 'Open house',
     empty: {
       title: "You're not part of any house yet.",
       hint: 'Create one below or join with an invitation code.',
@@ -111,7 +119,6 @@ export default {
     tabs: {
       chores: 'Chores',
       shopping: 'Shopping',
-      house: 'House',
     },
     invite: {
       title: 'Invite someone',

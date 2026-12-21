@@ -5,6 +5,7 @@ export default {
   },
   app: {
     logout: 'Esci',
+    houses: 'Casa',
     starting: {
       title: "Avvio dell'app…",
       hint: 'Se era inattiva, il primo avvio può richiedere 20–30 secondi.',
@@ -79,6 +80,13 @@ export default {
     greetingAnonymous: 'Ciao 👋',
     subtitle: "Ecco cosa c'è da fare e le tue case.",
     houses: 'Le tue case',
+    manageHouses: 'Gestisci le case',
+    loadError: 'Impossibile caricare le case.',
+  },
+  houses: {
+    title: 'Le tue case',
+    subtitle: 'Membri, inviti e nuove case.',
+    open: 'Apri casa',
     empty: {
       title: 'Non fai ancora parte di nessuna casa.',
       hint: 'Creane una qui sotto oppure unisciti con un codice invito.',
@@ -111,7 +119,6 @@ export default {
     tabs: {
       chores: 'Faccende',
       shopping: 'Spesa',
-      house: 'Casa',
     },
     invite: {
       title: 'Invita qualcuno',

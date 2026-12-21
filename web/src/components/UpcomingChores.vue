@@ -9,6 +9,8 @@ import { choreStatus, choreWorkflowStatus, isChoreDone, localIsoDate } from '@/l
 
 const days = 7
 
+const props = defineProps<{ houseId?: string }>()
+
 type FilterKey = 'all' | 'inProgress'
 
 const { t } = useI18n()
@@ -20,8 +22,12 @@ const error = ref('')
 const pending = ref<Record<string, boolean>>({})
 const filter = ref<FilterKey>('all')
 
+const scopedItems = computed(() =>
+  props.houseId ? items.value.filter((item) => item.houseId === props.houseId) : items.value,
+)
+
 const activeRows = computed(() =>
-  items.value
+  scopedItems.value
     .filter((item) => !isChoreDone(item.chore))
     .map((item) => ({
       id: item.chore.id,
@@ -193,7 +199,11 @@ onMounted(() => load())
                 <span v-if="row.status" class="badge" :class="`badge--${row.status.tone}`">
                   {{ t(row.status.labelKey) }}
                 </span>
-                <RouterLink class="hint" :to="{ name: 'house', params: { id: row.houseId } }">
+                <RouterLink
+                  v-if="!houseId"
+                  class="hint"
+                  :to="{ name: 'house', params: { id: row.houseId } }"
+                >
                   {{ row.houseName }}
                 </RouterLink>
               </div>

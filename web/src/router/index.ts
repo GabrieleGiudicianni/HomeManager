@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { resolveLandingRoute } from '@/lib/landing'
 import { useAuthStore } from '@/stores/auth'
 
 const router = createRouter({
@@ -20,6 +21,11 @@ const router = createRouter({
       path: '/',
       name: 'dashboard',
       component: () => import('@/views/DashboardView.vue'),
+    },
+    {
+      path: '/houses',
+      name: 'houses',
+      component: () => import('@/views/HousesView.vue'),
     },
     {
       path: '/houses/:id',
@@ -49,6 +55,14 @@ router.beforeEach(async (to) => {
 
   if (isPublic && auth.isAuthenticated) {
     return { name: 'dashboard' }
+  }
+
+  if (auth.isAuthenticated && to.name === 'dashboard') {
+    const landing = await resolveLandingRoute()
+
+    if (landing.name !== 'dashboard') {
+      return landing
+    }
   }
 })
 

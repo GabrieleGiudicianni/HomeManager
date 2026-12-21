@@ -167,7 +167,7 @@ Cosa viene verificato:
 
 L'interfaccia è disponibile in **italiano** e **inglese**. La lingua scelta viene salvata in `localStorage` (`homeManager.locale`) e resta valida dopo un ricaricamento o un nuovo accesso.
 
-- Il selettore IT / EN compare nelle pagine di login e registrazione e nella dashboard, dove serve anche a correggere una preferenza salvata per errore.
+- Il selettore IT / EN compare nelle pagine di login e registrazione, nella dashboard e nella pagina di gestione delle case, dove serve anche a correggere una preferenza salvata per errore.
 - Alla prima visita la lingua viene ricavata dal browser, con l'inglese come ripiego.
 - I testi sono in `web/src/i18n/locales/it.ts` e `web/src/i18n/locales/en.ts`; date e numeri seguono le regole `it-IT` / `en-GB`.
 - Per aggiungere un testo, inserisci la chiave in entrambi i file.
@@ -177,7 +177,7 @@ L'interfaccia è disponibile in **italiano** e **inglese**. La lingua scelta vie
 - [x] Scaffolding solution, API, frontend
 - [x] EF Core + DbContext collegato a SQLite
 - [x] Autenticazione e gestione case (API)
-- [x] Schermate frontend (login, dashboard, casa)
+- [x] Schermate frontend (login, dashboard, casa, gestione case)
 - [x] Faccende
 - [x] Home con blocchi In ritardo, Oggi e Prossimi 7 giorni (tutte / in corso)
 - [x] Interfaccia bilingue (italiano / inglese)
@@ -188,7 +188,7 @@ L'interfaccia è disponibile in **italiano** e **inglese**. La lingua scelta vie
 - [x] Build di produzione: frontend servito dall'API, migrazioni all'avvio, guida deploy Azure
 - [x] Deploy online su Azure (App Service F1 + SQLite su storage persistente, 0 €/mese)
 - [x] Lista della spesa condivisa (aggiungi con quantità facoltativa, segna come comprato, svuota comprati, elimina)
-- [x] Navigazione a sezioni della casa (Faccende / Spesa / Casa)
+- [x] Navigazione a sezioni della casa (In scadenza / Faccende / Spesa), pagina dedicata di gestione case e atterraggio intelligente dopo il login
 - [ ] Appuntamenti e viste calendario (rimandati: i telefoni hanno già un calendario)
 - [x] PWA installabile (manifest, icone, shell in cache che copre il cold start)
 - [ ] Notifiche

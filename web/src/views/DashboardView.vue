@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import { api } from '@/api/client'
 import { apiErrorMessage } from '@/api/errors'
 import type { HouseSummary } from '@/api/types'
@@ -12,20 +11,11 @@ import { useAuthStore } from '@/stores/auth'
 
 const { t } = useI18n()
 const roleLabel = useRoleLabel()
-const router = useRouter()
 const auth = useAuthStore()
 
 const houses = ref<HouseSummary[]>([])
 const loading = ref(true)
 const error = ref('')
-
-const newHouseName = ref('')
-const creating = ref(false)
-const createError = ref('')
-
-const joinCode = ref('')
-const joining = ref(false)
-const joinError = ref('')
 
 const greeting = computed(() =>
   auth.user
@@ -47,46 +37,6 @@ async function loadHouses(): Promise<void> {
   }
 }
 
-async function createHouse(): Promise<void> {
-  creating.value = true
-  createError.value = ''
-
-  try {
-    const { data } = await api.post<HouseSummary>('/houses', {
-      name: newHouseName.value.trim(),
-    })
-    houses.value.push(data)
-    newHouseName.value = ''
-    await router.push({ name: 'house', params: { id: data.id } })
-  } catch (e) {
-    createError.value = apiErrorMessage(e, t('dashboard.create.error'))
-  } finally {
-    creating.value = false
-  }
-}
-
-async function joinHouse(): Promise<void> {
-  joining.value = true
-  joinError.value = ''
-
-  try {
-    const { data } = await api.post<HouseSummary>('/houses/join', {
-      code: joinCode.value.trim(),
-    })
-
-    if (!houses.value.some((house) => house.id === data.id)) {
-      houses.value.push(data)
-    }
-
-    joinCode.value = ''
-    await router.push({ name: 'house', params: { id: data.id } })
-  } catch (e) {
-    joinError.value = apiErrorMessage(e, t('dashboard.join.error'))
-  } finally {
-    joining.value = false
-  }
-}
-
 onMounted(loadHouses)
 </script>
 
@@ -103,7 +53,12 @@ onMounted(loadHouses)
 
     <UpcomingChores />
 
-    <h2 class="section-title">{{ t('dashboard.houses') }}</h2>
+    <div class="section-head">
+      <h2 class="section-title">{{ t('dashboard.houses') }}</h2>
+      <RouterLink :to="{ name: 'houses' }" class="btn btn--ghost btn--small">
+        {{ t('dashboard.manageHouses') }}
+      </RouterLink>
+    </div>
 
     <p v-if="error" class="alert alert--error">{{ error }}</p>
 
@@ -124,55 +79,11 @@ onMounted(loadHouses)
     </div>
 
     <div v-else class="card empty-state">
-      <p>{{ t('dashboard.empty.title') }}</p>
-      <p class="muted">{{ t('dashboard.empty.hint') }}</p>
-    </div>
-
-    <div class="grid-2">
-      <section class="card">
-        <h2>{{ t('dashboard.create.title') }}</h2>
-        <form class="form" @submit.prevent="createHouse">
-          <label class="field">
-            <span>{{ t('dashboard.create.name') }}</span>
-            <input
-              v-model="newHouseName"
-              type="text"
-              maxlength="100"
-              :placeholder="t('dashboard.create.placeholder')"
-              required
-            />
-          </label>
-
-          <p v-if="createError" class="alert alert--error">{{ createError }}</p>
-
-          <button class="btn btn--primary" type="submit" :disabled="creating">
-            {{ creating ? t('dashboard.create.submitting') : t('dashboard.create.submit') }}
-          </button>
-        </form>
-      </section>
-
-      <section class="card">
-        <h2>{{ t('dashboard.join.title') }}</h2>
-        <form class="form" @submit.prevent="joinHouse">
-          <label class="field">
-            <span>{{ t('dashboard.join.code') }}</span>
-            <input
-              v-model="joinCode"
-              type="text"
-              maxlength="16"
-              :placeholder="t('dashboard.join.placeholder')"
-              autocomplete="off"
-              required
-            />
-          </label>
-
-          <p v-if="joinError" class="alert alert--error">{{ joinError }}</p>
-
-          <button class="btn btn--primary" type="submit" :disabled="joining">
-            {{ joining ? t('dashboard.join.submitting') : t('dashboard.join.submit') }}
-          </button>
-        </form>
-      </section>
+      <p>{{ t('houses.empty.title') }}</p>
+      <p class="muted">{{ t('houses.empty.hint') }}</p>
+      <RouterLink :to="{ name: 'houses' }" class="btn btn--primary">
+        {{ t('dashboard.manageHouses') }}
+      </RouterLink>
     </div>
   </section>
 </template>

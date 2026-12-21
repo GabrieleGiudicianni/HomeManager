@@ -167,7 +167,7 @@ What is covered:
 
 The interface is available in **Italian** and **English**. The selected language is saved in `localStorage` (`homeManager.locale`) and survives reloads and sign-in.
 
-- The IT / EN switch appears on the login and registration pages and on the dashboard, where it also fixes a cached preference.
+- The IT / EN switch appears on the login and registration pages, on the dashboard and on the house management page, where it also fixes a cached preference.
 - On the first visit the language is taken from the browser, falling back to English.
 - Texts live in `web/src/i18n/locales/it.ts` and `web/src/i18n/locales/en.ts`; dates and numbers are formatted with `it-IT` / `en-GB` rules.
 - To add a text, add the key to both locale files.
@@ -177,7 +177,7 @@ The interface is available in **Italian** and **English**. The selected language
 - [x] Solution, API and frontend scaffolding
 - [x] EF Core + DbContext connected to SQLite
 - [x] Authentication and house management (API)
-- [x] Frontend screens (login, dashboard, house)
+- [x] Frontend screens (login, dashboard, house, house management)
 - [x] Chores
 - [x] Home dashboard with overdue, today and next 7 days blocks (all / in progress)
 - [x] Bilingual interface (Italian / English)
@@ -188,7 +188,7 @@ The interface is available in **Italian** and **English**. The selected language
 - [x] Production build: frontend served by the API, migrations at startup, Azure deployment guide
 - [x] Online deployment on Azure (App Service F1 + SQLite on persistent storage, 0 €/month)
 - [x] Shared shopping list (add with optional quantity, mark as purchased, clear purchased, delete)
-- [x] House sections navigation (Chores / Shopping / House)
+- [x] House sections navigation (Upcoming / Chores / Shopping), dedicated house management page and smart landing after login
 - [ ] Appointments and calendar views (postponed: phones already have a calendar)
 - [x] Installable PWA (manifest, icons, cached app shell that covers the cold start)
 - [ ] Notifications

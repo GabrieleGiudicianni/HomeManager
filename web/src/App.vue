@@ -21,7 +21,10 @@ async function handleLogout(): Promise<void> {
 
       <div v-if="auth.user" class="app-header__user">
         <span class="app-header__name">{{ auth.user.displayName }}</span>
-        <button type="button" class="btn btn--ghost" @click="handleLogout">
+        <RouterLink :to="{ name: 'houses' }" class="btn btn--ghost btn--small">
+          {{ t('app.houses') }}
+        </RouterLink>
+        <button type="button" class="btn btn--ghost btn--small" @click="handleLogout">
           {{ t('app.logout') }}
         </button>
       </div>
