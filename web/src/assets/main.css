@@ -26,7 +26,14 @@ body,
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
   background: var(--color-bg);
   color: var(--color-text);
   line-height: 1.5;
@@ -246,7 +253,9 @@ a:hover {
   font-weight: 600;
   font-size: 0.95rem;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .btn:disabled {
@@ -508,6 +517,9 @@ a:hover {
 }
 
 .section-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 30;
   display: flex;
   gap: 4px;
   padding: 4px;
@@ -530,7 +542,9 @@ a:hover {
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .section-tab:hover {
@@ -639,7 +653,9 @@ a:hover {
   font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .chore-check:hover:not(:disabled) {
@@ -689,8 +705,45 @@ a:hover {
   display: flex;
   flex: 0 0 auto;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
   justify-content: flex-end;
+}
+
+.chore-menu {
+  position: relative;
+}
+
+.chore-menu__toggle {
+  list-style: none;
+  min-width: 40px;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.chore-menu__toggle::-webkit-details-marker {
+  display: none;
+}
+
+.chore-menu__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 150px;
+  padding: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+.chore-menu__panel .btn {
+  justify-content: flex-start;
+  width: 100%;
 }
 
 .shopping-add {
@@ -731,16 +784,109 @@ a:hover {
   margin-top: 12px;
 }
 
-.shopping-item {
+.shopping-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.shopping-item strong,
-.shopping-item .hint {
+.shopping-row {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding-right: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.shopping-row--done {
+  opacity: 0.65;
+}
+
+.shopping-row--done .shopping-row__name {
+  text-decoration: line-through;
+}
+
+.shopping-row__main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shopping-row__main:hover:not(:disabled) {
+  background: #f9fafb;
+}
+
+.shopping-row__main:disabled {
+  cursor: not-allowed;
+}
+
+.shopping-row__check {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--color-border);
+  border-radius: 50%;
+  color: transparent;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.shopping-row--done .shopping-row__check {
+  border-color: #047857;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.shopping-row__name {
   overflow-wrap: anywhere;
+}
+
+.shopping-row__quantity {
+  flex: 0 0 auto;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.shopping-row__delete {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.shopping-row__delete:hover:not(:disabled) {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.shopping-row__delete:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .shopping-purchased {
@@ -799,7 +945,9 @@ a:hover {
   font-size: 0.9rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .finance-type__btn:hover {
@@ -929,14 +1077,33 @@ a:hover {
   border-top: 1px solid var(--color-border);
 }
 
+.finance-summary--month {
+  margin-top: 16px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.finance-summary__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+
 .finance-summary h3 {
-  margin: 0 0 12px;
+  margin: 0;
   font-size: 0.95rem;
   color: var(--color-muted);
 }
 
 .finance-summary--year {
   margin-top: 16px;
+}
+
+.finance-summary--year h3 {
+  margin-bottom: 12px;
 }
 
 .finance-summary__grid {
@@ -1067,6 +1234,28 @@ a:hover {
 }
 
 @media (max-width: 640px) {
+  /* iOS Safari zooms in on fields with a font size below 16px. */
+  .field input,
+  .field select,
+  .field textarea,
+  .shopping-add input,
+  .chore-search,
+  .chore-sort {
+    font-size: 16px;
+  }
+
+  .btn,
+  .tab,
+  .section-tab,
+  .finance-type__btn {
+    min-height: 44px;
+  }
+
+  .chore-check {
+    width: 44px;
+    height: 44px;
+  }
+
   .chore {
     flex-wrap: wrap;
   }
@@ -1074,7 +1263,7 @@ a:hover {
   .chore-actions {
     flex: 1 1 100%;
     justify-content: flex-start;
-    padding-left: 46px;
+    padding-left: 56px;
   }
 
   .chore-toolbar .tabs {
@@ -1092,6 +1281,37 @@ a:hover {
 
   .chore-sort {
     flex: 0 0 auto;
+  }
+
+  .finance-toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .finance-toolbar__field,
+  .finance-toolbar__field--year,
+  .finance-toolbar__field--category {
+    flex: none;
+    max-width: none;
+  }
+
+  .finance-summary__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .finance-summary__item {
+    padding: 8px;
+  }
+
+  .finance-summary__label {
+    font-size: 0.68rem;
+    letter-spacing: 0.01em;
+  }
+
+  .finance-summary__value {
+    font-size: 0.9rem;
   }
 
   .finance-entry {
@@ -1125,7 +1345,7 @@ a:hover {
 
   .section-tab {
     padding: 8px 6px;
-    font-size: 0.8rem;
+    font-size: 0.85rem;
   }
 
   .app-header__name {

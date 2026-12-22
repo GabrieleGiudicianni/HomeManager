@@ -176,33 +176,44 @@ watch(() => props.houseId, load)
     <p v-else-if="!hasItems" class="muted shopping-message">{{ t('shopping.empty') }}</p>
 
     <template v-else>
-      <ul v-if="activeItems.length > 0" class="chore-list">
-        <li v-for="item in activeItems" :key="item.id" class="chore">
+      <ul v-if="activeItems.length > 0" class="shopping-list">
+        <li v-for="item in activeItems" :key="item.id" class="shopping-row">
           <button
             type="button"
-            class="chore-check"
+            class="shopping-row__main"
             :disabled="pending[item.id]"
             :aria-label="t('shopping.markPurchased', { name: item.name })"
             @click="toggleItem(item)"
           >
-            ✓
+            <span class="shopping-row__check" aria-hidden="true">✓</span>
+            <span class="shopping-row__name">{{ item.name }}</span>
+            <span v-if="item.quantity" class="shopping-row__quantity">· {{ item.quantity }}</span>
           </button>
 
-          <div class="chore-body shopping-item">
-            <strong>{{ item.name }}</strong>
-            <span v-if="item.quantity" class="hint">· {{ item.quantity }}</span>
-          </div>
-
-          <div class="chore-actions">
-            <button
-              type="button"
-              class="btn btn--ghost btn--small"
-              :disabled="pending[item.id]"
-              @click="deleteItem(item)"
+          <button
+            type="button"
+            class="shopping-row__delete"
+            :disabled="pending[item.id]"
+            :aria-label="t('shopping.deleteItem', { name: item.name })"
+            @click="deleteItem(item)"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
             >
-              {{ t('shopping.delete') }}
-            </button>
-          </div>
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M19 6l-1 14H6L5 6" />
+              <path d="M10 11v5M14 11v5" />
+            </svg>
+          </button>
         </li>
       </ul>
 
@@ -221,33 +232,44 @@ watch(() => props.houseId, load)
           </button>
         </div>
 
-        <ul class="chore-list">
-          <li v-for="item in purchasedItems" :key="item.id" class="chore chore--done">
+        <ul class="shopping-list">
+          <li v-for="item in purchasedItems" :key="item.id" class="shopping-row shopping-row--done">
             <button
               type="button"
-              class="chore-check"
+              class="shopping-row__main"
               :disabled="pending[item.id]"
               :aria-label="t('shopping.markNotPurchased', { name: item.name })"
               @click="toggleItem(item)"
             >
-              ✓
+              <span class="shopping-row__check" aria-hidden="true">✓</span>
+              <span class="shopping-row__name">{{ item.name }}</span>
+              <span v-if="item.quantity" class="shopping-row__quantity">· {{ item.quantity }}</span>
             </button>
 
-            <div class="chore-body shopping-item">
-              <strong>{{ item.name }}</strong>
-              <span v-if="item.quantity" class="hint">· {{ item.quantity }}</span>
-            </div>
-
-            <div class="chore-actions">
-              <button
-                type="button"
-                class="btn btn--ghost btn--small"
-                :disabled="pending[item.id]"
-                @click="deleteItem(item)"
+            <button
+              type="button"
+              class="shopping-row__delete"
+              :disabled="pending[item.id]"
+              :aria-label="t('shopping.deleteItem', { name: item.name })"
+              @click="deleteItem(item)"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
               >
-                {{ t('shopping.delete') }}
-              </button>
-            </div>
+                <path d="M3 6h18" />
+                <path d="M8 6V4h8v2" />
+                <path d="M19 6l-1 14H6L5 6" />
+                <path d="M10 11v5M14 11v5" />
+              </svg>
+            </button>
           </li>
         </ul>
       </div>

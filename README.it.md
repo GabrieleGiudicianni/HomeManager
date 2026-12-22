@@ -193,7 +193,7 @@ L'interfaccia è disponibile in **italiano** e **inglese**. La lingua scelta vie
 - [x] Build di produzione: frontend servito dall'API, migrazioni all'avvio, guida deploy Azure
 - [x] Deploy online su Azure (App Service F1 + SQLite su storage persistente, 0 €/mese)
 - [x] Lista della spesa condivisa (aggiungi con quantità facoltativa, segna come comprato, svuota comprati, elimina)
-- [x] Navigazione a sezioni della casa (In scadenza / Faccende / Spesa), pagina dedicata di gestione case e atterraggio intelligente dopo il login
+- [x] Navigazione a sezioni della casa (In scadenza / Faccende / Spesa / Conti), pagina dedicata di gestione case e atterraggio intelligente dopo il login
 - [x] Conti di casa: entrate e uscite con categorie (predefinite o personalizzate), filtri separati per mese, anno e categoria, nome di chi inserisce, ordinamento per data o importo e totali del mese e dell'anno che seguono il filtro per categoria
 - [ ] Appuntamenti e viste calendario (rimandati: i telefoni hanno già un calendario)
 - [x] PWA installabile (manifest, icone, shell in cache che copre il cold start)

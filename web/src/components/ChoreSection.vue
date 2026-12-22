@@ -166,7 +166,29 @@ function openCreate(): void {
   mode.value = 'create'
 }
 
+function closeMenus(): void {
+  document.querySelectorAll<HTMLDetailsElement>('.chore-menu[open]').forEach((menu) => {
+    menu.open = false
+  })
+}
+
+/** Keeps only one "⋯" menu open at a time. */
+function closeOtherMenus(event: Event): void {
+  const current = event.target as HTMLDetailsElement
+
+  if (!current.open) {
+    return
+  }
+
+  document.querySelectorAll<HTMLDetailsElement>('.chore-menu[open]').forEach((menu) => {
+    if (menu !== current) {
+      menu.open = false
+    }
+  })
+}
+
 function openEdit(chore: Chore): void {
+  closeMenus()
   mode.value = 'edit'
   editingId.value = chore.id
   formError.value = ''
@@ -259,6 +281,8 @@ async function completeChore(chore: Chore): Promise<void> {
 }
 
 async function deleteChore(chore: Chore): Promise<void> {
+  closeMenus()
+
   if (!window.confirm(t('chores.confirmDelete', { title: chore.title }))) {
     return
   }
@@ -403,7 +427,10 @@ watch(() => props.houseId, load)
           v-for="row in rows"
           :key="row.chore.id"
           class="chore"
-          :class="{ 'chore--done': row.done, 'chore--high': row.chore.priority === 'High' && !row.done }"
+          :class="{
+            'chore--done': row.done,
+            'chore--high': row.chore.priority === 'High' && !row.done,
+          }"
         >
           <button
             type="button"
@@ -414,37 +441,35 @@ watch(() => props.houseId, load)
           >
             ✓
           </button>
-  
+
           <div class="chore-body">
             <div class="chore-title-row">
               <strong>{{ row.chore.title }}</strong>
-              <span
-                v-if="row.workflow"
-                class="badge"
-                :class="`badge--${row.workflow.tone}`"
-              >
+              <span v-if="row.workflow" class="badge" :class="`badge--${row.workflow.tone}`">
                 {{ t(row.workflow.labelKey) }}
               </span>
               <span v-if="row.status" class="badge" :class="`badge--${row.status.tone}`">
                 {{ t(row.status.labelKey) }}
               </span>
             </div>
-  
+
             <p class="chore-meta">
               <template v-if="row.priorityLabel">{{ row.priorityLabel }}</template>
-              <template v-if="row.priorityLabel && (row.dueLabel || row.recurrenceLabel)"> · </template>
+              <template v-if="row.priorityLabel && (row.dueLabel || row.recurrenceLabel)">
+                ·
+              </template>
               <template v-if="row.dueLabel">{{ row.dueLabel }}</template>
               <template v-if="row.dueLabel && row.recurrenceLabel"> · </template>
               <template v-if="row.recurrenceLabel">{{ row.recurrenceLabel }}</template>
             </p>
-  
+
             <p v-if="row.chore.notes" class="chore-notes">{{ row.chore.notes }}</p>
-  
+
             <p v-if="row.completedLabel" class="hint">
               {{ t('chores.lastTime', { date: row.completedLabel }) }}
             </p>
           </div>
-  
+
           <div class="chore-actions">
             <button
               v-if="!row.done"
@@ -459,24 +484,35 @@ watch(() => props.houseId, load)
                   : t('chores.startProgress')
               }}
             </button>
-  
-            <button
-              type="button"
-              class="btn btn--ghost btn--small"
-              :disabled="pending[row.chore.id]"
-              @click="openEdit(row.chore)"
-            >
-              {{ t('chores.edit') }}
-            </button>
-  
-            <button
-              type="button"
-              class="btn btn--ghost btn--small chore-delete"
-              :disabled="pending[row.chore.id]"
-              @click="deleteChore(row.chore)"
-            >
-              {{ t('chores.delete') }}
-            </button>
+
+            <details class="chore-menu" @toggle="closeOtherMenus">
+              <summary
+                class="btn btn--ghost btn--small chore-menu__toggle"
+                :aria-label="t('chores.moreActions', { title: row.chore.title })"
+              >
+                <span aria-hidden="true">⋯</span>
+              </summary>
+
+              <div class="chore-menu__panel">
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--small"
+                  :disabled="pending[row.chore.id]"
+                  @click="openEdit(row.chore)"
+                >
+                  {{ t('chores.edit') }}
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn--ghost btn--small chore-delete"
+                  :disabled="pending[row.chore.id]"
+                  @click="deleteChore(row.chore)"
+                >
+                  {{ t('chores.delete') }}
+                </button>
+              </div>
+            </details>
           </div>
         </li>
       </ul>

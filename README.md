@@ -193,7 +193,7 @@ The interface is available in **Italian** and **English**. The selected language
 - [x] Production build: frontend served by the API, migrations at startup, Azure deployment guide
 - [x] Online deployment on Azure (App Service F1 + SQLite on persistent storage, 0 €/month)
 - [x] Shared shopping list (add with optional quantity, mark as purchased, clear purchased, delete)
-- [x] House sections navigation (Upcoming / Chores / Shopping), dedicated house management page and smart landing after login
+- [x] House sections navigation (Upcoming / Chores / Shopping / Money), dedicated house management page and smart landing after login
 - [x] Household money: income and expenses with categories (default or custom), separate month, year and category filters, creator name, sorting by date or amount and monthly/yearly totals that follow the category filter
 - [ ] Appointments and calendar views (postponed: phones already have a calendar)
 - [x] Installable PWA (manifest, icons, cached app shell that covers the cold start)

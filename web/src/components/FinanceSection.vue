@@ -41,6 +41,7 @@ const form = ref({
   category: '',
   newCategory: '',
 })
+const formOpen = ref(false)
 const adding = ref(false)
 const formError = ref('')
 const sortBy = ref<SortKey>('date-desc')
@@ -62,6 +63,8 @@ const currencyFormatter = computed(
     new Intl.NumberFormat(intlLocale(locale.value), {
       style: 'currency',
       currency: 'EUR',
+      // Italian only groups numbers from 5 digits by default: keep 1.234,50 € consistent.
+      useGrouping: 'always',
     }),
 )
 
@@ -169,7 +172,9 @@ const yearOptions = computed(() => {
   return [...years].sort().reverse()
 })
 
-const selectedPeriodLabel = computed(() => `${monthName(selectedMonth.value)} ${selectedYear.value}`)
+const selectedPeriodLabel = computed(
+  () => `${monthName(selectedMonth.value)} ${selectedYear.value}`,
+)
 
 const filteredEntries = computed(() =>
   selectedCategory.value
@@ -240,6 +245,15 @@ async function load(): Promise<void> {
     error.value = apiErrorMessage(e, t('finance.loadError'))
   } finally {
     loading.value = false
+  }
+}
+
+function toggleForm(): void {
+  formOpen.value = !formOpen.value
+  formError.value = ''
+
+  if (formOpen.value) {
+    void nextTick(() => amountInput.value?.focus())
   }
 }
 
@@ -330,14 +344,14 @@ watch(
   <section class="card finance-card">
     <div class="card-head">
       <h2>{{ t('finance.title') }}</h2>
-      <span v-if="monthEntries.length > 0" class="badge badge--info">
-        {{ t('finance.monthCount', { count: monthEntries.length }) }}
-      </span>
+      <button type="button" class="btn btn--ghost btn--small" @click="toggleForm">
+        {{ formOpen ? t('finance.cancel') : t('finance.add') }}
+      </button>
     </div>
 
     <p class="muted finance-subtitle">{{ t('finance.subtitle') }}</p>
 
-    <form class="form finance-form" @submit.prevent="addEntry">
+    <form v-if="formOpen" class="form finance-form" @submit.prevent="addEntry">
       <div class="finance-type" role="group" :aria-label="t('finance.type')">
         <button
           type="button"
@@ -426,6 +440,47 @@ watch(
     <p v-if="loading" class="muted finance-message">{{ t('common.loading') }}</p>
 
     <template v-else>
+      <section
+        class="finance-summary finance-summary--month"
+        :aria-label="t('finance.summary.title', { month: selectedPeriodLabel })"
+      >
+        <div class="finance-summary__head">
+          <h3>{{ t('finance.summary.title', { month: selectedPeriodLabel }) }}</h3>
+          <span v-if="monthEntries.length > 0" class="badge badge--info">
+            {{ t('finance.monthCount', { count: monthEntries.length }) }}
+          </span>
+        </div>
+
+        <div class="finance-summary__grid">
+          <div class="finance-summary__item">
+            <span class="finance-summary__label">{{ t('finance.summary.income') }}</span>
+            <strong class="finance-summary__value finance-summary__value--income">
+              {{ formatCurrency(totals.income) }}
+            </strong>
+          </div>
+
+          <div class="finance-summary__item">
+            <span class="finance-summary__label">{{ t('finance.summary.expenses') }}</span>
+            <strong class="finance-summary__value finance-summary__value--expense">
+              {{ formatCurrency(totals.expenses) }}
+            </strong>
+          </div>
+
+          <div class="finance-summary__item finance-summary__item--balance">
+            <span class="finance-summary__label">{{ t('finance.summary.balance') }}</span>
+            <strong
+              class="finance-summary__value"
+              :class="{
+                'finance-summary__value--income': balance >= 0,
+                'finance-summary__value--expense': balance < 0,
+              }"
+            >
+              {{ formatCurrency(balance) }}
+            </strong>
+          </div>
+        </div>
+      </section>
+
       <div class="finance-toolbar">
         <label class="field finance-toolbar__field">
           <span>{{ t('finance.month') }}</span>
@@ -521,42 +576,6 @@ watch(
           </div>
         </li>
       </ul>
-
-      <section
-        class="finance-summary"
-        :aria-label="t('finance.summary.title', { month: selectedPeriodLabel })"
-      >
-        <h3>{{ t('finance.summary.title', { month: selectedPeriodLabel }) }}</h3>
-
-        <div class="finance-summary__grid">
-          <div class="finance-summary__item">
-            <span class="finance-summary__label">{{ t('finance.summary.income') }}</span>
-            <strong class="finance-summary__value finance-summary__value--income">
-              {{ formatCurrency(totals.income) }}
-            </strong>
-          </div>
-
-          <div class="finance-summary__item">
-            <span class="finance-summary__label">{{ t('finance.summary.expenses') }}</span>
-            <strong class="finance-summary__value finance-summary__value--expense">
-              {{ formatCurrency(totals.expenses) }}
-            </strong>
-          </div>
-
-          <div class="finance-summary__item finance-summary__item--balance">
-            <span class="finance-summary__label">{{ t('finance.summary.balance') }}</span>
-            <strong
-              class="finance-summary__value"
-              :class="{
-                'finance-summary__value--income': balance >= 0,
-                'finance-summary__value--expense': balance < 0,
-              }"
-            >
-              {{ formatCurrency(balance) }}
-            </strong>
-          </div>
-        </div>
-      </section>
 
       <section
         class="finance-summary finance-summary--year"
