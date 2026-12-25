@@ -6,6 +6,7 @@ import { apiErrorMessage } from '@/api/errors'
 import type { FinanceEntry, FinanceEntryType } from '@/api/types'
 import { intlLocale } from '@/i18n'
 import { localIsoDate } from '@/lib/chores'
+import { formatAmountInput, parseAmountInput } from '@/lib/money'
 
 const props = defineProps<{ houseId: string }>()
 
@@ -40,10 +41,13 @@ const form = ref({
   description: '',
   category: '',
   newCategory: '',
+  date: localIsoDate(),
 })
 const formOpen = ref(false)
+const editingId = ref<string | null>(null)
 const adding = ref(false)
 const formError = ref('')
+const amountError = ref('')
 const sortBy = ref<SortKey>('date-desc')
 const selectedCategory = ref('')
 
@@ -147,14 +151,8 @@ const categoryFilterOptions = computed(() => {
     .sort((a, b) => a.label.localeCompare(b.label, intlLocale(locale.value)))
 })
 
-const parsedAmount = computed(() => Number(form.value.amount.replace(',', '.')))
-const canSubmit = computed(
-  () =>
-    Number.isFinite(parsedAmount.value) &&
-    parsedAmount.value > 0 &&
-    form.value.description.trim().length > 0 &&
-    resolvedCategory.value.length > 0,
-)
+const parsedAmount = computed(() => parseAmountInput(form.value.amount))
+const isEditing = computed(() => editingId.value !== null)
 
 const monthOptions = computed(() =>
   Array.from({ length: 12 }, (_, index) => {
@@ -248,44 +246,110 @@ async function load(): Promise<void> {
   }
 }
 
-function toggleForm(): void {
-  formOpen.value = !formOpen.value
+function resetForm(): void {
+  editingId.value = null
+  form.value.type = 'Expense'
+  form.value.amount = ''
+  form.value.description = ''
+  form.value.category = ''
+  form.value.newCategory = ''
+  form.value.date = localIsoDate()
   formError.value = ''
-
-  if (formOpen.value) {
-    void nextTick(() => amountInput.value?.focus())
-  }
+  amountError.value = ''
 }
 
-async function addEntry(): Promise<void> {
-  if (!canSubmit.value) {
-    formError.value = t('finance.invalidAmount')
+function toggleForm(): void {
+  if (formOpen.value) {
+    formOpen.value = false
+    resetForm()
     return
   }
 
-  adding.value = true
+  resetForm()
+  formOpen.value = true
+  void nextTick(() => amountInput.value?.focus())
+}
+
+function startEdit(entry: FinanceEntry): void {
+  editingId.value = entry.id
+  form.value.type = entry.type
+  form.value.amount = formatAmountInput(entry.amount, intlLocale(locale.value))
+  form.value.description = entry.description
+  form.value.category = entry.category
+  form.value.newCategory = ''
+  form.value.date = entry.date
   formError.value = ''
+  amountError.value = ''
+  formOpen.value = true
+  void nextTick(() => amountInput.value?.focus())
+}
+
+async function saveEntry(): Promise<void> {
+  formError.value = ''
+  amountError.value = ''
+
+  const amount = parsedAmount.value
+
+  if (amount === null) {
+    amountError.value = t('finance.amountInvalid')
+    amountInput.value?.focus()
+    return
+  }
+
+  if (!form.value.description.trim() || !resolvedCategory.value || !form.value.date) {
+    formError.value = t('finance.invalidForm')
+    return
+  }
+
+  const payload = {
+    type: form.value.type,
+    amount: Math.round(amount * 100) / 100,
+    description: form.value.description.trim(),
+    category: resolvedCategory.value,
+    date: form.value.date,
+  }
+
+  adding.value = true
 
   try {
-    const { data } = await api.post<FinanceEntry>(`/houses/${props.houseId}/finance-entries`, {
-      type: form.value.type,
-      amount: Math.round(parsedAmount.value * 100) / 100,
-      description: form.value.description.trim(),
-      category: resolvedCategory.value,
-      date: localIsoDate(),
-    })
+    if (editingId.value) {
+      const { data } = await api.put<FinanceEntry>(
+        `/houses/${props.houseId}/finance-entries/${editingId.value}`,
+        payload,
+      )
+      const index = entries.value.findIndex((item) => item.id === data.id)
 
-    entries.value.push(data)
-    selectedYear.value = data.date.slice(0, 4)
-    selectedMonth.value = data.date.slice(5, 7)
-    form.value.amount = ''
-    form.value.description = ''
-    form.value.newCategory = ''
-    form.value.category = data.category
-    await nextTick()
-    amountInput.value?.focus()
+      if (index >= 0) {
+        entries.value[index] = data
+      } else {
+        entries.value.push(data)
+      }
+
+      selectedYear.value = data.date.slice(0, 4)
+      selectedMonth.value = data.date.slice(5, 7)
+      formOpen.value = false
+      resetForm()
+    } else {
+      const { data } = await api.post<FinanceEntry>(
+        `/houses/${props.houseId}/finance-entries`,
+        payload,
+      )
+
+      entries.value.push(data)
+      selectedYear.value = data.date.slice(0, 4)
+      selectedMonth.value = data.date.slice(5, 7)
+      form.value.amount = ''
+      form.value.description = ''
+      form.value.newCategory = ''
+      form.value.category = data.category
+      await nextTick()
+      amountInput.value?.focus()
+    }
   } catch (e) {
-    formError.value = apiErrorMessage(e, t('finance.createError'))
+    formError.value = apiErrorMessage(
+      e,
+      t(editingId.value ? 'finance.updateError' : 'finance.createError'),
+    )
   } finally {
     adding.value = false
   }
@@ -302,6 +366,11 @@ async function deleteEntry(entry: FinanceEntry): Promise<void> {
   try {
     await api.delete(`/houses/${props.houseId}/finance-entries/${entry.id}`)
     entries.value = entries.value.filter((item) => item.id !== entry.id)
+
+    if (editingId.value === entry.id) {
+      formOpen.value = false
+      resetForm()
+    }
   } catch (e) {
     error.value = apiErrorMessage(e, t('finance.deleteError'))
   } finally {
@@ -318,6 +387,13 @@ watch(isNewCategory, async (value) => {
   }
 })
 
+watch(
+  () => form.value.amount,
+  () => {
+    amountError.value = ''
+  },
+)
+
 watch(categoryFilterOptions, (options) => {
   if (
     selectedCategory.value &&
@@ -333,8 +409,8 @@ watch(
     selectedYear.value = localIsoDate().slice(0, 4)
     selectedMonth.value = localIsoDate().slice(5, 7)
     selectedCategory.value = ''
-    form.value.category = ''
-    form.value.newCategory = ''
+    formOpen.value = false
+    resetForm()
     load()
   },
 )
@@ -351,7 +427,11 @@ watch(
 
     <p class="muted finance-subtitle">{{ t('finance.subtitle') }}</p>
 
-    <form v-if="formOpen" class="form finance-form" @submit.prevent="addEntry">
+    <form v-if="formOpen" class="form finance-form" novalidate @submit.prevent="saveEntry">
+      <h3 class="finance-form__title">
+        {{ isEditing ? t('finance.editTitle') : t('finance.newTitle') }}
+      </h3>
+
       <div class="finance-type" role="group" :aria-label="t('finance.type')">
         <button
           type="button"
@@ -384,8 +464,18 @@ watch(
           inputmode="decimal"
           autocomplete="off"
           :placeholder="t('finance.amountPlaceholder')"
+          :aria-invalid="amountError ? 'true' : undefined"
+          :aria-describedby="amountError ? 'finance-amount-error' : undefined"
           required
         />
+        <span
+          v-if="amountError"
+          id="finance-amount-error"
+          class="field-error"
+          role="alert"
+        >
+          {{ amountError }}
+        </span>
       </label>
 
       <label class="field">
@@ -423,17 +513,26 @@ watch(
         />
       </label>
 
+      <label class="field">
+        <span>{{ t('finance.date') }}</span>
+        <input v-model="form.date" type="date" required />
+      </label>
+
       <div class="finance-form__actions">
         <button
           type="submit"
           class="btn btn--primary finance-form__submit"
-          :disabled="adding || !canSubmit"
+          :disabled="adding"
         >
-          {{ adding ? t('finance.submitting') : t('finance.submit') }}
+          {{
+            adding
+              ? t(isEditing ? 'finance.saving' : 'finance.submitting')
+              : t(isEditing ? 'finance.save' : 'finance.submit')
+          }}
         </button>
       </div>
 
-      <p v-if="formError" class="alert alert--error">{{ formError }}</p>
+      <p v-if="formError" class="alert alert--error" role="alert">{{ formError }}</p>
     </form>
 
     <p v-if="error" class="alert alert--error finance-message">{{ error }}</p>
@@ -565,14 +664,24 @@ watch(
             >
               {{ formatSignedAmount(entry) }}
             </span>
-            <button
-              type="button"
-              class="btn btn--ghost btn--small"
-              :disabled="pending[entry.id]"
-              @click="deleteEntry(entry)"
-            >
-              {{ t('finance.delete') }}
-            </button>
+            <div class="finance-entry__actions">
+              <button
+                type="button"
+                class="btn btn--ghost btn--small"
+                :disabled="pending[entry.id]"
+                @click="startEdit(entry)"
+              >
+                {{ t('finance.edit') }}
+              </button>
+              <button
+                type="button"
+                class="btn btn--ghost btn--small"
+                :disabled="pending[entry.id]"
+                @click="deleteEntry(entry)"
+              >
+                {{ t('finance.delete') }}
+              </button>
+            </div>
           </div>
         </li>
       </ul>

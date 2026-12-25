@@ -107,6 +107,121 @@ public sealed class FinanceTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Date_is_required()
+    {
+        using var client = CreateClient();
+        await RegisterAsync(client);
+        var house = await CreateHouseAsync(client);
+
+        var response = await client.PostAsJsonAsync(
+            $"/api/houses/{house.Id}/finance-entries",
+            new
+            {
+                type = "Expense",
+                amount = 10m,
+                description = "Spesa",
+                category = "groceries",
+            });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var body = await ReadAsync<ValidationProblemDto>(response);
+
+        Assert.Contains(body.Errors.Values.SelectMany(messages => messages), message => message == "required");
+    }
+
+    [Fact]
+    public async Task Update_changes_entry_fields_and_keeps_the_author()
+    {
+        using var client = CreateClient();
+        await RegisterAsync(client, "Alice");
+        var house = await CreateHouseAsync(client);
+        var entry = await CreateFinanceEntryAsync(
+            client,
+            house.Id,
+            "Expense",
+            10m,
+            "Pane",
+            new DateOnly(2026, 12, 1),
+            "groceries");
+
+        var updated = await UpdateFinanceEntryAsync(
+            client,
+            house.Id,
+            entry.Id,
+            "Income",
+            1234.56m,
+            "Rimborso",
+            new DateOnly(2026, 11, 30),
+            "other");
+
+        Assert.Equal(entry.Id, updated.Id);
+        Assert.Equal("Income", updated.Type);
+        Assert.Equal(1234.56m, updated.Amount);
+        Assert.Equal("Rimborso", updated.Description);
+        Assert.Equal("other", updated.Category);
+        Assert.Equal(new DateOnly(2026, 11, 30), updated.Date);
+        Assert.Equal("Alice", updated.CreatedByName);
+        Assert.Equal(entry.CreatedAt, updated.CreatedAt);
+
+        var entries = await ListFinanceEntriesAsync(client, house.Id);
+
+        Assert.Single(entries);
+        Assert.Equal("Rimborso", entries[0].Description);
+    }
+
+    [Fact]
+    public async Task Update_validates_amount_and_type()
+    {
+        using var client = CreateClient();
+        await RegisterAsync(client);
+        var house = await CreateHouseAsync(client);
+        var entry = await CreateFinanceEntryAsync(
+            client,
+            house.Id,
+            "Expense",
+            10m,
+            "Pane",
+            new DateOnly(2026, 12, 1));
+
+        var invalidAmountResponse = await client.PutAsJsonAsync(
+            $"/api/houses/{house.Id}/finance-entries/{entry.Id}",
+            new
+            {
+                type = "Expense",
+                amount = 0m,
+                description = "Pane",
+                category = "groceries",
+                date = new DateOnly(2026, 12, 1),
+            });
+
+        Assert.Equal(HttpStatusCode.BadRequest, invalidAmountResponse.StatusCode);
+
+        var invalidAmountBody = await ReadAsync<ValidationProblemDto>(invalidAmountResponse);
+
+        Assert.Contains(
+            invalidAmountBody.Errors.Values.SelectMany(messages => messages),
+            message => message == "amount_out_of_range");
+
+        var invalidTypeResponse = await client.PutAsJsonAsync(
+            $"/api/houses/{house.Id}/finance-entries/{entry.Id}",
+            new
+            {
+                type = 99,
+                amount = 10m,
+                description = "Pane",
+                category = "groceries",
+                date = new DateOnly(2026, 12, 1),
+            });
+
+        Assert.Equal(HttpStatusCode.BadRequest, invalidTypeResponse.StatusCode);
+
+        var error = await ReadErrorAsync(invalidTypeResponse);
+
+        Assert.Equal("finance_type_invalid", error.Code);
+    }
+
+    [Fact]
     public async Task List_orders_entries_by_date_descending()
     {
         using var client = CreateClient();
@@ -235,11 +350,22 @@ public sealed class FinanceTests : ApiTestBase
                 category = "groceries",
                 date = new DateOnly(2026, 12, 2),
             });
+        var updateResponse = await outsider.PutAsJsonAsync(
+            $"/api/houses/{house.Id}/finance-entries/{entry.Id}",
+            new
+            {
+                type = "Expense",
+                amount = 5m,
+                description = "Latte",
+                category = "groceries",
+                date = new DateOnly(2026, 12, 2),
+            });
         var deleteResponse = await outsider.DeleteAsync(
             $"/api/houses/{house.Id}/finance-entries/{entry.Id}");
 
         Assert.Equal(HttpStatusCode.NotFound, listResponse.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, createResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, updateResponse.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, deleteResponse.StatusCode);
     }
 }

@@ -32,6 +32,7 @@ public sealed class FinanceEntriesController : ControllerBase
         string Description,
         [Required(ErrorMessage = "required"), StringLength(50, MinimumLength = 1, ErrorMessage = "length_invalid")]
         string Category,
+        [Required(ErrorMessage = "required")]
         DateOnly? Date);
 
     [HttpGet]
@@ -112,7 +113,7 @@ public sealed class FinanceEntriesController : ControllerBase
             Amount = decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero),
             Description = request.Description.Trim(),
             Category = request.Category.Trim(),
-            Date = request.Date ?? DateOnly.FromDateTime(DateTime.UtcNow),
+            Date = request.Date!.Value,
             CreatedByUserId = userId,
         };
 
@@ -123,6 +124,41 @@ public sealed class FinanceEntriesController : ControllerBase
             nameof(Get),
             new { houseId, entryId = entry.Id },
             ToResponse(entry, await GetDisplayNameAsync(userId)));
+    }
+
+    [HttpPut("{entryId:guid}")]
+    public async Task<ActionResult<FinanceEntryResponse>> Update(
+        Guid houseId,
+        Guid entryId,
+        FinanceEntryRequest request)
+    {
+        if (!await IsMemberAsync(houseId, GetUserId()))
+        {
+            return NotFound();
+        }
+
+        if (!Enum.IsDefined(request.Type))
+        {
+            return BadRequest(new ApiError("finance_type_invalid", "Finance entry type is invalid."));
+        }
+
+        var entry = await _db.FinanceEntries
+            .FirstOrDefaultAsync(e => e.Id == entryId && e.HouseId == houseId);
+
+        if (entry is null)
+        {
+            return NotFound();
+        }
+
+        entry.Type = request.Type;
+        entry.Amount = decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero);
+        entry.Description = request.Description.Trim();
+        entry.Category = request.Category.Trim();
+        entry.Date = request.Date!.Value;
+
+        await _db.SaveChangesAsync();
+
+        return Ok(ToResponse(entry, await GetDisplayNameAsync(entry.CreatedByUserId)));
     }
 
     [HttpDelete("{entryId:guid}")]

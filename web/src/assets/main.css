@@ -330,6 +330,12 @@ a:hover {
   border-color: var(--color-primary);
 }
 
+.field-error {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--color-danger);
+}
+
 .alert {
   margin: 0;
   padding: 10px 12px;
@@ -922,6 +928,11 @@ a:hover {
   gap: 12px;
 }
 
+.finance-form__title {
+  margin: 0;
+  font-size: 1rem;
+}
+
 .finance-type {
   display: flex;
   gap: 6px;
@@ -1055,6 +1066,14 @@ a:hover {
   align-items: center;
   flex: 0 0 auto;
   gap: 10px;
+}
+
+.finance-entry__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
 }
 
 .finance-entry__amount {

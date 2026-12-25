@@ -22,6 +22,23 @@ public static class DatabaseMigrator
                 await using var scope = services.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<HomeManagerDbContext>();
                 await db.Database.MigrateAsync();
+
+                // App Service stores /home on network storage, where SQLite WAL mode
+                // is discouraged, and a single-file backup would miss the -wal sidecar.
+                // Switch to rollback-journal mode so the database file is self-contained.
+                await db.Database.OpenConnectionAsync();
+                try
+                {
+                    await using var command = db.Database.GetDbConnection().CreateCommand();
+                    command.CommandText = "PRAGMA journal_mode=DELETE;";
+                    var journalMode = await command.ExecuteScalarAsync();
+                    logger.LogInformation("SQLite journal mode set to {JournalMode}.", journalMode);
+                }
+                finally
+                {
+                    await db.Database.CloseConnectionAsync();
+                }
+
                 logger.LogInformation("Database migrations applied.");
                 return;
             }
